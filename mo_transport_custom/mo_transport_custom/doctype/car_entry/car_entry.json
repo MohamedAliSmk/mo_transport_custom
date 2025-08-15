@@ -1,0 +1,142 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2025-08-15 12:09:29.543865",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "type",
+  "naming_series",
+  "column_break_kcyp",
+  "subcontractor",
+  "customer",
+  "section_break_vhzd",
+  "driver",
+  "column_break_ovrl",
+  "car",
+  "section_break_paez",
+  "nolon",
+  "column_break_onzg",
+  "territory",
+  "section_break_derp",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Type",
+   "options": "\n\u0645\u0642\u0627\u0648\u0644\n\u0645\u0633\u062a\u062e\u0644\u0635",
+   "reqd": 1
+  },
+  {
+   "default": "CE-.MM.-.DD.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Naming Series",
+   "options": "CE-.MM.-.DD.-"
+  },
+  {
+   "fieldname": "column_break_kcyp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.type ==\"\u0645\u0642\u0627\u0648\u0644\"",
+   "fieldname": "subcontractor",
+   "fieldtype": "Link",
+   "label": "Subcontractor",
+   "mandatory_depends_on": "eval:doc.type ==\"\u0645\u0642\u0627\u0648\u0644\"",
+   "options": "Subcontractor"
+  },
+  {
+   "depends_on": "eval:doc.type ==\"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "mandatory_depends_on": "eval:doc.type ==\"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "options": "customers"
+  },
+  {
+   "fieldname": "section_break_vhzd",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "label": "Driver",
+   "options": "Drivers",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_ovrl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "car",
+   "fieldtype": "Link",
+   "label": "Car",
+   "options": "cars",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_paez",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "nolon",
+   "fieldtype": "Link",
+   "label": "Nolon",
+   "options": "Items",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_onzg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "label": "Territory",
+   "options": "Territories",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_derp",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Float",
+   "label": "Amount"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-08-15 12:25:30.863373",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Car Entry",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

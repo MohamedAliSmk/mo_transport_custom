@@ -1,0 +1,84 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-08-15 00:03:12.671046",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "amount",
+  "section_break_qyqv",
+  "from",
+  "from_balance",
+  "column_break_tpli",
+  "to",
+  "to_balance"
+ ],
+ "fields": [
+  {
+   "fieldname": "amount",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_qyqv",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "from",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "From",
+   "options": "Cash and Banks",
+   "reqd": 1
+  },
+  {
+   "fieldname": "from_balance",
+   "fieldtype": "Data",
+   "label": "From Balance"
+  },
+  {
+   "fieldname": "column_break_tpli",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "to",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "To",
+   "options": "Cash and Banks",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_balance",
+   "fieldtype": "Data",
+   "label": "To Balance"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-08-15 00:05:33.740050",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Cash Transfer",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-08-14 22:19:25.083600",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "territory",
+  "price",
+  "items"
+ ],
+ "fields": [
+  {
+   "fieldname": "price",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "\u0627\u0644\u0633\u0639\u0631",
+   "reqd": 1
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Link",
+   "label": "\u0627\u0644\u0646\u0648\u0644\u0648\u0646",
+   "options": "Items",
+   "reqd": 1
+  },
+  {
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "\u0627\u0644\u062c\u0647\u0629",
+   "options": "Territories",
+   "reqd": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2025-08-15 15:40:25.337661",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Price Lists Items",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

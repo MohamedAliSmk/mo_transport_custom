@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-08-14 22:11:59.510905",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "territories",
+  "table_kwne"
+ ],
+ "fields": [
+  {
+   "fieldname": "territories",
+   "fieldtype": "Select",
+   "label": "\u0646\u0648\u0639 \u0627\u0644\u0637\u0631\u0641",
+   "options": "\n\u0645\u0642\u0627\u0648\u0644\n\u0645\u0633\u062a\u062e\u0644\u0635"
+  },
+  {
+   "allow_bulk_edit": 1,
+   "fieldname": "table_kwne",
+   "fieldtype": "Table",
+   "options": "Price Lists Items"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-08-15 12:18:35.585264",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Price Lists",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

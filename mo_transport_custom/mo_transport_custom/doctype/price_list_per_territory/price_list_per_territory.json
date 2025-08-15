@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-08-15 12:31:13.090628",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "subcontractor_tab",
+  "subcontractor_price_table",
+  "customer_tab",
+  "customer_price_table"
+ ],
+ "fields": [
+  {
+   "fieldname": "subcontractor_tab",
+   "fieldtype": "Tab Break",
+   "label": "\u0627\u0644\u0645\u0642\u0627\u0648\u0644\u064a\u0646"
+  },
+  {
+   "fieldname": "customer_tab",
+   "fieldtype": "Tab Break",
+   "label": "\u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635\u064a\u0646"
+  },
+  {
+   "fieldname": "customer_price_table",
+   "fieldtype": "Table",
+   "label": "\u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635\u064a\u0646",
+   "options": "Price Lists Items"
+  },
+  {
+   "allow_bulk_edit": 1,
+   "fieldname": "subcontractor_price_table",
+   "fieldtype": "Table",
+   "label": "\u0627\u0644\u0645\u0642\u0627\u0648\u0644\u064a\u0646",
+   "options": "Price Lists Items"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2025-08-15 15:41:33.437832",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Price List per territory",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
