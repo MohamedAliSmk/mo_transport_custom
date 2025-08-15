@@ -6,11 +6,12 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "date",
   "type",
-  "amount",
+  "naming_series",
   "column_break_rcze",
   "cashbank",
-  "naming_series",
+  "amount",
   "expenses",
   "customer_details_section",
   "driver",
@@ -42,7 +43,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "Cash",
+   "default": "\u0627\u0644\u0639\u0647\u062f\u0647 \u0627\u0644\u064a\u0648\u0645\u064a\u0629",
    "fieldname": "cashbank",
    "fieldtype": "Link",
    "label": "Cash/Bank",
@@ -109,12 +110,19 @@
    "fieldtype": "Link",
    "label": "Expenses",
    "options": "Expenses"
+  },
+  {
+   "default": "Today",
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-08-15 00:10:16.459944",
+ "modified": "2025-08-15 16:22:19.920686",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Payables",

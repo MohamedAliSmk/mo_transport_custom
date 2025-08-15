@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-08-15 15:59:20.269110",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "subcontractor_expenses_tab_tab",
+  "subcontractor_expenses_table",
+  "customer_expenses_tab_tab",
+  "customer_expenses_table"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer_expenses_tab_tab",
+   "fieldtype": "Tab Break",
+   "label": "Customer Expenses Tab"
+  },
+  {
+   "fieldname": "customer_expenses_table",
+   "fieldtype": "Table",
+   "label": "Customer Expenses Table",
+   "options": "Car Entry Expenses Table"
+  },
+  {
+   "fieldname": "subcontractor_expenses_tab_tab",
+   "fieldtype": "Tab Break",
+   "label": "Subcontractor Expenses Tab"
+  },
+  {
+   "fieldname": "subcontractor_expenses_table",
+   "fieldtype": "Table",
+   "label": "Subcontractor Expenses Table",
+   "options": "Car Entry Expenses Table"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2025-08-15 16:13:48.600621",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Car Entry Expenses",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

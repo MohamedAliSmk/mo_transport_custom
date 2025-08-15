@@ -6,21 +6,24 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "date",
   "type",
   "naming_series",
   "column_break_kcyp",
   "subcontractor",
   "customer",
+  "policy_no",
   "section_break_vhzd",
   "driver",
+  "driver_advance_amount",
   "column_break_ovrl",
   "car",
+  "driver_advance_entry",
   "section_break_paez",
   "nolon",
+  "nolon_amount",
   "column_break_onzg",
-  "territory",
-  "section_break_derp",
-  "amount"
+  "territory"
  ],
  "fields": [
   {
@@ -61,7 +64,8 @@
   },
   {
    "fieldname": "section_break_vhzd",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "\u0627\u0644\u0633\u0627\u0626\u0642"
   },
   {
    "fieldname": "driver",
@@ -83,7 +87,8 @@
   },
   {
    "fieldname": "section_break_paez",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "\u0627\u0644\u0646\u0648\u0644\u0648\u0646"
   },
   {
    "fieldname": "nolon",
@@ -104,19 +109,39 @@
    "reqd": 1
   },
   {
-   "fieldname": "section_break_derp",
-   "fieldtype": "Section Break"
+   "default": "Today",
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1
   },
   {
-   "fieldname": "amount",
+   "fieldname": "nolon_amount",
    "fieldtype": "Float",
-   "label": "Amount"
+   "label": "Nolon Amount"
+  },
+  {
+   "fieldname": "driver_advance_amount",
+   "fieldtype": "Float",
+   "label": "Driver Advance Amount"
+  },
+  {
+   "fieldname": "driver_advance_entry",
+   "fieldtype": "Link",
+   "label": "Driver Advance Entry",
+   "options": "Payables"
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "policy_no",
+   "fieldtype": "Data",
+   "label": "Policy No"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-08-15 12:25:30.863373",
+ "modified": "2025-08-15 17:21:51.965513",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Car Entry",
