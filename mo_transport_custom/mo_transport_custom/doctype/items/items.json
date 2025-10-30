@@ -18,9 +18,10 @@
   }
  ],
  "grid_page_length": 50,
+ "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-08-15 12:18:36.417815",
+ "modified": "2025-08-16 21:00:25.595984",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Items",
@@ -36,6 +37,18 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CEO MO Selim",
    "share": 1,
    "write": 1
   }

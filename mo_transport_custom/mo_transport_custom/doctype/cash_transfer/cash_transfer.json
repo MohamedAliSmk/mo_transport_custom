@@ -1,24 +1,26 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "naming_series:",
  "creation": "2025-08-15 00:03:12.671046",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "date",
+  "naming_series",
+  "column_break_gaur",
   "amount",
   "section_break_qyqv",
   "from",
-  "from_balance",
   "column_break_tpli",
-  "to",
-  "to_balance"
+  "to"
  ],
  "fields": [
   {
    "fieldname": "amount",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Amount",
+   "label": "\u0627\u0644\u0645\u0628\u0644\u063a",
    "reqd": 1
   },
   {
@@ -29,14 +31,10 @@
    "fieldname": "from",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "From",
    "options": "Cash and Banks",
    "reqd": 1
-  },
-  {
-   "fieldname": "from_balance",
-   "fieldtype": "Data",
-   "label": "From Balance"
   },
   {
    "fieldname": "column_break_tpli",
@@ -46,20 +44,35 @@
    "fieldname": "to",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "To",
    "options": "Cash and Banks",
    "reqd": 1
   },
   {
-   "fieldname": "to_balance",
-   "fieldtype": "Data",
-   "label": "To Balance"
+   "default": "Today",
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date"
+  },
+  {
+   "default": "CT-.MM.-.DD.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Naming Series",
+   "options": "CT-.MM.-.DD.-"
+  },
+  {
+   "fieldname": "column_break_gaur",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
+ "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-08-15 00:05:33.740050",
+ "modified": "2025-08-16 20:59:50.339264",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Cash Transfer",
@@ -74,6 +87,18 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CEO MO Selim",
    "share": 1,
    "write": 1
   }

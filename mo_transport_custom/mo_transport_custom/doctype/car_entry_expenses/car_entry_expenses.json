@@ -8,13 +8,15 @@
   "subcontractor_expenses_tab_tab",
   "subcontractor_expenses_table",
   "customer_expenses_tab_tab",
-  "customer_expenses_table"
+  "customer_expenses_table",
+  "tab_break_gbng",
+  "driver_expenses_table"
  ],
  "fields": [
   {
    "fieldname": "customer_expenses_tab_tab",
    "fieldtype": "Tab Break",
-   "label": "Customer Expenses Tab"
+   "label": "\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635"
   },
   {
    "fieldname": "customer_expenses_table",
@@ -25,20 +27,31 @@
   {
    "fieldname": "subcontractor_expenses_tab_tab",
    "fieldtype": "Tab Break",
-   "label": "Subcontractor Expenses Tab"
+   "label": "\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0645\u0642\u0627\u0648\u0644"
   },
   {
    "fieldname": "subcontractor_expenses_table",
    "fieldtype": "Table",
-   "label": "Subcontractor Expenses Table",
+   "options": "Car Entry Expenses Table"
+  },
+  {
+   "fieldname": "tab_break_gbng",
+   "fieldtype": "Tab Break",
+   "label": "\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0633\u0627\u0626\u0642"
+  },
+  {
+   "fieldname": "driver_expenses_table",
+   "fieldtype": "Table",
+   "label": "Driver Expenses Table",
    "options": "Car Entry Expenses Table"
   }
  ],
  "grid_page_length": 50,
+ "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2025-08-15 16:13:48.600621",
+ "modified": "2025-09-02 15:55:41.073129",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Car Entry Expenses",
@@ -51,6 +64,16 @@
    "print": 1,
    "read": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "CEO MO Selim",
    "share": 1,
    "write": 1
   }

@@ -12,24 +12,38 @@
   "column_break_kcyp",
   "subcontractor",
   "customer",
-  "policy_no",
+  "advance_amount",
+  "advance_entry",
+  "section_break_contractor_advance",
+  "contractor_cashbank",
+  "contractor_advance_amount",
   "section_break_vhzd",
   "driver",
   "driver_advance_amount",
   "column_break_ovrl",
   "car",
   "driver_advance_entry",
+  "driver_balance",
   "section_break_paez",
   "nolon",
   "nolon_amount",
+  "auto_freight_price",
   "column_break_onzg",
-  "territory"
+  "territory",
+  "section_break_rwgc",
+  "column_break_lbez",
+  "policy_no",
+  "car_entry_expenses_table",
+  "section_break_tpok",
+  "expenses_amount",
+  "total_customer_amount",
+  "total_subcontractor_amount",
+  "column_break_nwni"
  ],
  "fields": [
   {
    "fieldname": "type",
    "fieldtype": "Select",
-   "in_list_view": 1,
    "label": "Type",
    "options": "\n\u0645\u0642\u0627\u0648\u0644\n\u0645\u0633\u062a\u062e\u0644\u0635",
    "reqd": 1
@@ -50,7 +64,9 @@
    "depends_on": "eval:doc.type ==\"\u0645\u0642\u0627\u0648\u0644\"",
    "fieldname": "subcontractor",
    "fieldtype": "Link",
-   "label": "Subcontractor",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0645\u0642\u0627\u0648\u0644",
    "mandatory_depends_on": "eval:doc.type ==\"\u0645\u0642\u0627\u0648\u0644\"",
    "options": "Subcontractor"
   },
@@ -58,7 +74,9 @@
    "depends_on": "eval:doc.type ==\"\u0645\u0633\u062a\u062e\u0644\u0635\"",
    "fieldname": "customer",
    "fieldtype": "Link",
-   "label": "Customer",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635",
    "mandatory_depends_on": "eval:doc.type ==\"\u0645\u0633\u062a\u062e\u0644\u0635\"",
    "options": "customers"
   },
@@ -70,7 +88,9 @@
   {
    "fieldname": "driver",
    "fieldtype": "Link",
-   "label": "Driver",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0633\u0627\u0626\u0642",
    "options": "Drivers",
    "reqd": 1
   },
@@ -81,19 +101,21 @@
   {
    "fieldname": "car",
    "fieldtype": "Link",
-   "label": "Car",
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0633\u064a\u0627\u0631\u0629",
    "options": "cars",
    "reqd": 1
   },
   {
    "fieldname": "section_break_paez",
    "fieldtype": "Section Break",
-   "label": "\u0627\u0644\u0646\u0648\u0644\u0648\u0646"
+   "label": "\u0627\u0644\u062d\u0627\u0648\u064a\u0629"
   },
   {
    "fieldname": "nolon",
    "fieldtype": "Link",
-   "label": "Nolon",
+   "in_list_view": 1,
+   "label": "\u0627\u0644\u062d\u0627\u0648\u064a\u0629",
    "options": "Items",
    "reqd": 1
   },
@@ -104,7 +126,8 @@
   {
    "fieldname": "territory",
    "fieldtype": "Link",
-   "label": "Territory",
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u062c\u0647\u0629",
    "options": "Territories",
    "reqd": 1
   },
@@ -112,36 +135,139 @@
    "default": "Today",
    "fieldname": "date",
    "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Date",
    "reqd": 1
   },
   {
    "fieldname": "nolon_amount",
    "fieldtype": "Float",
-   "label": "Nolon Amount"
+   "label": "\u0627\u0644\u0646\u0648\u0644\u0648\u0646"
   },
   {
+   "fieldname": "auto_freight_price",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "auto_freight_price"
+  },
+  {
+   "default": "2000",
    "fieldname": "driver_advance_amount",
    "fieldtype": "Float",
-   "label": "Driver Advance Amount"
+   "label": "\u0645\u0628\u0644\u063a \u0639\u0647\u062f\u0629 \u0627\u0644\u0633\u0627\u0626\u0642",
+   "set_only_once": 1
   },
   {
    "fieldname": "driver_advance_entry",
    "fieldtype": "Link",
-   "label": "Driver Advance Entry",
-   "options": "Payables"
+   "label": "\u0631\u0627\u0628\u0637 \u0639\u0647\u062f\u0629 \u0627\u0644\u0633\u0627\u0626\u0642",
+   "options": "Payables",
+   "read_only": 1
   },
   {
    "depends_on": "eval:doc.type == \"\u0645\u0633\u062a\u062e\u0644\u0635\"",
    "fieldname": "policy_no",
    "fieldtype": "Data",
-   "label": "Policy No"
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "\u0631\u0642\u0645 \u0627\u0644\u0628\u0648\u0644\u064a\u0635\u0629"
+  },
+  {
+   "fieldname": "advance_amount",
+   "fieldtype": "Float",
+   "hidden": 1,
+   "label": "\u0639\u0647\u062f\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635/\u0627\u0644\u0645\u0642\u0627\u0648\u0644",
+   "read_only": 1
+  },
+  {
+   "fieldname": "advance_entry",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "\u0631\u0627\u0628\u0637 \u0627\u0644\u0639\u0647\u062f\u0629",
+   "options": "Receivables"
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0645\u0642\u0627\u0648\u0644\" || doc.type == \"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "section_break_contractor_advance",
+   "fieldtype": "Section Break",
+   "label": "\u0639\u0647\u062f\u0629 \u0627\u0644\u0645\u0642\u0627\u0648\u0644/\u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635"
+  },
+  {
+   "default": "\u0627\u0644\u0639\u0647\u062f\u0647 \u0627\u0644\u064a\u0648\u0645\u064a\u0629",
+   "depends_on": "eval:doc.type == \"\u0645\u0642\u0627\u0648\u0644\" || doc.type == \"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "contractor_cashbank",
+   "fieldtype": "Link",
+   "label": "\u0646\u0642\u062f\u064a/\u0628\u0646\u0643",
+   "options": "Cash and Banks"
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0645\u0642\u0627\u0648\u0644\" || doc.type == \"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "contractor_advance_amount",
+   "fieldtype": "Float",
+   "label": "\u0645\u0628\u0644\u063a \u0639\u0647\u062f\u0629 \u0627\u0644\u0645\u0642\u0627\u0648\u0644/\u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635"
+  },
+  {
+   "fieldname": "section_break_rwgc",
+   "fieldtype": "Section Break",
+   "in_preview": 1,
+   "label": "\u0627\u0644\u0645\u0635\u0627\u0631\u064a\u0641"
+  },
+  {
+   "fieldname": "car_entry_expenses_table",
+   "fieldtype": "Table",
+   "label": "\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0645\u0642\u0627\u0648\u0644 / \u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635",
+   "options": "Car Entry Expenses Table"
+  },
+  {
+   "fieldname": "section_break_tpok",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_nwni",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "total_customer_amount",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "\u0627\u062c\u0645\u0627\u0644\u064a \u062d\u0633\u0627\u0628 \u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635",
+   "non_negative": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0645\u0642\u0627\u0648\u0644\"",
+   "fieldname": "total_subcontractor_amount",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "\u0627\u062c\u0645\u0627\u0644\u064a \u062d\u0633\u0627\u0628 \u0627\u0644\u0645\u0642\u0627\u0648\u0644",
+   "non_negative": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_lbez",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_balance",
+   "fieldtype": "Float",
+   "hidden": 1,
+   "label": "\u0631\u0635\u064a\u062f \u0627\u0644\u0633\u0627\u0626\u0642"
+  },
+  {
+   "fieldname": "expenses_amount",
+   "fieldtype": "Currency",
+   "label": "\u0627\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u0635\u0627\u0631\u064a\u0641"
   }
  ],
  "grid_page_length": 50,
+ "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-08-15 17:21:51.965513",
+ "modified": "2025-10-04 23:52:50.018044",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Car Entry",
@@ -157,6 +283,18 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CEO MO Selim",
    "share": 1,
    "write": 1
   }

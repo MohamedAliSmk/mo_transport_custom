@@ -1,0 +1,123 @@
+<style>
+    .print-format {
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        direction: rtl; /* من اليمين لليسار */
+    }
+    .print-format table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .print-format th, .print-format td {
+        border: 1px solid #000;
+        padding: 4px;
+        text-align: center;
+    }
+    .print-format .header {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    .print-format .header img {
+        max-width: 100%;
+        max-height: 100px; /* زودنا الارتفاع */
+        height: auto;
+        display: block;
+        margin: 0 auto;
+    }
+
+    .print-format .footer {
+        margin-top: 10px;
+        text-align: center;
+    }
+</style>
+
+<div class="print-format">
+    <div class="header">
+        <table>
+            <tr>
+                <td style="width: 25%; text-align: right;">
+                    <img src="/files/mo_Selim_print_logo.png" alt="Logo">
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <table>
+        <tr>
+            <td>فاتورة رقم:</td>
+            <td>{{ doc.name }}</td>
+            <td>رقم البوليصة:</td>
+            <td>{{ doc.policy_number or "" }}</td>
+        </tr>
+        <tr>
+            <td>التاريخ:</td>
+            <td colspan="3">{{ frappe.utils.format_date(doc.creation) }}</td>
+        </tr>
+        <tr>
+            <td>اسم المستخلص:</td>
+            <td colspan="3">{{ doc.owner }}</td>
+        </tr>
+    </table>
+
+    <br>
+
+    <!-- جدول النولون -->
+    <table>
+        <thead>
+            <tr>
+                <th>م</th>
+                <th>البيان</th>
+                <th>المبلغ جنيه</th>
+                <th>ملاحظات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for i, item in enumerate(doc.mi_nolon_table, 1) %}
+            <tr>
+                <td>{{ i }}</td>
+                <td>{{ item.item }}</td>
+                <td>{{ item.nolon_amount }}</td>
+                <td>{{ item.territory or "" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <br>
+
+    <!-- جدول المصاريف -->
+    <table>
+        <thead>
+            <tr>
+                <th>م</th>
+                <th colspan="3">نوع المصروف</th>
+                <th>المبلغ جنيه</th>
+                <th>ملاحظات</th>
+            </tr>
+
+        </thead>
+        <tbody>
+            {% for i, expense in enumerate(doc.car_entry_expenses_table, 1) %}
+            <tr>
+                <td>{{ i }}</td>
+                <td colspan="3">{{ expense.expense or "" }}</td>
+                <td>{{ expense.expense_amount }}</td>
+                <td></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <br>
+
+    <table>
+        <tr>
+            <td><strong>المجموع</strong></td>
+            <td colspan="4">{{ doc.total_amount }}</td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        <strong>التواصل: 01099333952 / 012080868700  <br> السورس فيصل</strong>
+    </div>
+</div>

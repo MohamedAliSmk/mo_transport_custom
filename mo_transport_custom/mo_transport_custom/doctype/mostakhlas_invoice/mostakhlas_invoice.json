@@ -1,0 +1,168 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "prompt",
+ "creation": "2025-08-27 11:15:19.332784",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+  "field_order": [
+  "date",
+  "customer",
+  "policy_number",
+  "column_break_bndq",
+  "get_invoices",
+  "print",
+  "certificate_no",
+  "recieved_amount",
+  "recievable",
+  "section_break_zjnw",
+  "mi_nolon_table",
+  "nolon_amount",
+  "amount",
+  "total_advance",
+  "car_entry_expenses_table",
+  "total_expenses",
+  "total_amount",
+  "net_amount",
+  "receivable_created"
+ ],
+ "fields": [
+  {
+   "fieldname": "policy_number",
+   "fieldtype": "Data",
+   "label": "Policy Number",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_bndq",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "get_invoices",
+   "fieldtype": "Button",
+   "hidden": 1,
+   "label": "Get Invoices"
+  },
+  {
+   "fieldname": "print",
+   "fieldtype": "Button",
+   "hidden": 1,
+   "label": "Print"
+  },
+  {
+   "fieldname": "section_break_zjnw",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "mi_nolon_table",
+   "fieldtype": "Table",
+   "label": "MI Nolon Table",
+   "options": "MI Nolon Table"
+  },
+  {
+   "fieldname": "nolon_amount",
+   "fieldtype": "Float",
+   "label": "Nolon Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Float",
+   "label": "Amount"
+  },
+  {
+   "fieldname": "car_entry_expenses_table",
+   "fieldtype": "Table",
+   "label": "Car Entry Expenses Table",
+   "options": "Car Entry Expenses Table"
+  },
+  {
+   "fieldname": "total_expenses",
+   "fieldtype": "Float",
+   "label": "Total Expenses",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Float",
+   "label": "Total Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Customer",
+   "options": "customers",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "receivable_created",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Receivable Created",
+   "read_only": 1
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "certificate_no",
+   "fieldtype": "Data",
+   "label": "Certificate No"
+  },
+  {
+   "fieldname": "recieved_amount",
+   "fieldtype": "Float",
+   "label": "Recieved Amount"
+  },
+  {
+   "fieldname": "recievable",
+   "fieldtype": "Data",
+   "label": "Recievable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_advance",
+   "fieldtype": "Float",
+   "label": "Total Advance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_amount",
+   "fieldtype": "Float",
+   "label": "Net Amount",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-09-06 11:52:26.468512",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Mostakhlas Invoice",
+ "naming_rule": "Set by user",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

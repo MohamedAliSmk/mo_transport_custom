@@ -1,0 +1,220 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2025-09-21 20:18:00.555259",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "date",
+  "type",
+  "naming_series",
+  "column_break_kcyp",
+  "subcontractor",
+  "customer",
+  "section_break_vhzd",
+  "driver",
+  "driver_advance_amount",
+  "column_break_ovrl",
+  "car",
+  "section_break_paez",
+  "nolon",
+  "nolon_amount",
+  "auto_freight_price",
+  "column_break_onzg",
+  "territory",
+  "section_break_rwgc",
+  "column_break_lbez",
+  "driver_expenes_table",
+  "section_break_tpok",
+  "total_driver_expences",
+  "column_break_nwni"
+ ],
+ "fields": [
+  {
+   "default": "Today",
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "\n\u0645\u0642\u0627\u0648\u0644\n\u0645\u0633\u062a\u062e\u0644\u0635",
+   "reqd": 1
+  },
+  {
+   "default": "CE-.MM.-.DD.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Naming Series",
+   "options": "CE-.MM.-.DD.-"
+  },
+  {
+   "fieldname": "column_break_kcyp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.type ==\"\u0645\u0642\u0627\u0648\u0644\"",
+   "fieldname": "subcontractor",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0645\u0642\u0627\u0648\u0644",
+   "mandatory_depends_on": "eval:doc.type ==\"\u0645\u0642\u0627\u0648\u0644\"",
+   "options": "Subcontractor"
+  },
+  {
+   "depends_on": "eval:doc.type ==\"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0645\u0633\u062a\u062e\u0644\u0635",
+   "mandatory_depends_on": "eval:doc.type ==\"\u0645\u0633\u062a\u062e\u0644\u0635\"",
+   "options": "customers"
+  },
+  {
+   "fieldname": "section_break_vhzd",
+   "fieldtype": "Section Break",
+   "label": "\u0627\u0644\u0633\u0627\u0626\u0642"
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0633\u0627\u0626\u0642",
+   "options": "Drivers",
+   "reqd": 1
+  },
+  {
+   "default": "2000",
+   "fieldname": "driver_advance_amount",
+   "fieldtype": "Float",
+   "label": "\u0645\u0628\u0644\u063a \u0639\u0647\u062f\u0629 \u0627\u0644\u0633\u0627\u0626\u0642",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_ovrl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "car",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u0633\u064a\u0627\u0631\u0629",
+   "options": "cars",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_paez",
+   "fieldtype": "Section Break",
+   "label": "\u0627\u0644\u062d\u0627\u0648\u064a\u0629"
+  },
+  {
+   "fieldname": "nolon",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "\u0627\u0644\u062d\u0627\u0648\u064a\u0629",
+   "options": "Items",
+   "reqd": 1
+  },
+  {
+   "fieldname": "nolon_amount",
+   "fieldtype": "Float",
+   "label": "\u0627\u0644\u0646\u0648\u0644\u0648\u0646"
+  },
+  {
+   "fieldname": "auto_freight_price",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "auto_freight_price"
+  },
+  {
+   "fieldname": "column_break_onzg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "\u0627\u0644\u062c\u0647\u0629",
+   "options": "Territories",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_rwgc",
+   "fieldtype": "Section Break",
+   "in_preview": 1,
+   "label": "\u0627\u0644\u0645\u0635\u0627\u0631\u064a\u0641"
+  },
+  {
+   "fieldname": "column_break_lbez",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_expenes_table",
+   "fieldtype": "Table",
+   "label": "\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0633\u0627\u0626\u0642",
+   "options": "Car Entry Expenses Table"
+  },
+  {
+   "fieldname": "section_break_tpok",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "total_driver_expences",
+   "fieldtype": "Float",
+   "label": "\u0627\u062c\u0645\u0627\u0644\u064a \u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0633\u0627\u0626\u0642"
+  },
+  {
+   "fieldname": "column_break_nwni",
+   "fieldtype": "Column Break"
+  }
+ ],
+ "grid_page_length": 50,
+ "hide_toolbar": 1,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-09-21 20:18:50.364921",
+ "modified_by": "Administrator",
+ "module": "Mo Transport Custom",
+ "name": "Car Expenses",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CEO MO Selim",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
