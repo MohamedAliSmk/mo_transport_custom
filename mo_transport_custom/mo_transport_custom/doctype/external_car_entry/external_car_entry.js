@@ -1,8 +1,41 @@
 // Copyright (c) 2025, Mo Transport Custom and contributors
 // For license information, please see license.txt
 
+function set_manual_nolon_flag(frm, isManual) {
+	const manual = !!isManual;
+	frm._manual_nolon_amount = manual;
+	frm.doc.__ignore_price_list = manual ? 1 : 0;
+	if (frm.fields_dict && frm.fields_dict.__ignore_price_list) {
+		frm.refresh_field('__ignore_price_list');
+	}
+}
+
+function set_nolon_amount_from_server(frm, value, afterSetCallback) {
+	frm._setting_nolon_amount_from_script = true;
+
+	const finalize = function() {
+		frm._setting_nolon_amount_from_script = false;
+		set_manual_nolon_flag(frm, false);
+
+		if (typeof afterSetCallback === 'function') {
+			afterSetCallback();
+		}
+	};
+
+	const setValuePromise = frm.set_value('nolon_amount', value);
+
+	if (setValuePromise && typeof setValuePromise.then === 'function') {
+		setValuePromise.then(finalize).catch(() => finalize());
+	} else {
+		finalize();
+	}
+}
+
 frappe.ui.form.on("External Car Entry", {
 	refresh(frm) {		
+		if (frm.doc.__ignore_price_list) {
+			frm._manual_nolon_amount = true;
+		}
 
 		// Fetch default expenses for new documents
 		if (frm.doc.__islocal && (!frm.doc.car_entry_expenses_table || frm.doc.car_entry_expenses_table.length === 0)) {
@@ -15,24 +48,58 @@ frappe.ui.form.on("External Car Entry", {
 				frm.trigger('create_external_car_settlement_payable');
 			}, __('إنشاء'));
 			
+			frm.add_custom_button(__('إنشاء دفع'), function() {
+				frm.trigger('create_external_payment');
+			}, __('Actions'));
+
+			frm.add_custom_button(__('إنشاء مصروفات السيارة'), function() {
+				frm.trigger('create_car_expenses_doc');
+			}, __('Actions'));
+
+			frm.trigger('refresh_payment_status');
+		}
+
+		frm.trigger('update_external_totals_preview');
+
+		if (frm.doc.nolon && frm.doc.territory) {
+			frm.add_custom_button(__('إعادة حساب مبلغ النولون'), function() {
+				set_manual_nolon_flag(frm, false);
+				frm._force_calculate_nolon_amount = true;
+				try {
+					frm.trigger('calculate_amount');
+				} finally {
+					frm._force_calculate_nolon_amount = false;
+				}
+			}, __('Actions'));
 		}
 	},
 	
 	nolon: function(frm) {
 		// Trigger amount calculation when nolon changes
 		if (frm.doc.nolon && frm.doc.territory) {
+			set_manual_nolon_flag(frm, false);
 			frm.trigger('calculate_amount');
 		}
 	},
 	
 	nolon_amount: function(frm) {
 		// Trigger company-specific calculations when nolon_amount changes
+
+		if (!frm._setting_nolon_amount_from_script) {
+			const hasManualValue = frm.doc.nolon_amount !== undefined &&
+				frm.doc.nolon_amount !== null &&
+				frm.doc.nolon_amount !== '';
+			set_manual_nolon_flag(frm, hasManualValue);
+		}
+
 		frm.trigger('calculate_company_totals');
+		frm.trigger('update_external_totals_preview');
 	},
 	
 	territory: function(frm) {
 		// Trigger amount calculation when territory changes
 		if (frm.doc.nolon && frm.doc.territory) {
+			set_manual_nolon_flag(frm, false);
 			frm.trigger('calculate_amount');
 		}
 	},
@@ -50,9 +117,18 @@ frappe.ui.form.on("External Car Entry", {
 			frm.trigger('create_automatic_driver_advance');
 		}
 	},
+
+	advance_amount: function(frm) {
+		frm.trigger('update_external_totals_preview');
+	},
 	
 	calculate_amount: function(frm) {
 		// Call server method to calculate amount
+		if ((frm._manual_nolon_amount || frm.doc.__ignore_price_list) && !frm._force_calculate_nolon_amount) {
+			console.log('Manual nolon_amount detected; skipping automatic fetch.');
+			return;
+		}
+
 		if (frm.doc.nolon && frm.doc.territory) {
 			frm.call({
 				method: 'mo_transport_custom.mo_transport_custom.doctype.external_car_entry.external_car_entry.calculate_amount_from_price_list',
@@ -64,17 +140,19 @@ frappe.ui.form.on("External Car Entry", {
 				},
 				callback: function(r) {
 					if (r.message && r.message.amount !== undefined) {
-						frm.set_value('nolon_amount', r.message.amount);
+						set_nolon_amount_from_server(frm, r.message.amount, function() {
+							// Recalculate total amount after nolon amount changes
+							frm.trigger('calculate_expenses_amount');
+							// Also calculate company-specific totals
+							frm.trigger('calculate_company_totals');
+						});
 						
 						// Set the auto freight price field
 						if (r.message.auto_freight_price !== undefined) {
 							frm.set_value('auto_freight_price', r.message.auto_freight_price);
 						}
 						
-						// Recalculate total amount after nolon amount changes
-						frm.trigger('calculate_expenses_amount');
-						// Also calculate company-specific totals
-						frm.trigger('calculate_company_totals');
+						return;
 					}
 				}
 			});
@@ -119,11 +197,60 @@ frappe.ui.form.on("External Car Entry", {
 			frm.trigger('create_automatic_driver_advance');
 		}
 		
+		if (frm.doc.driver && !frm.doc.__islocal) {
+			setTimeout(function() {
+				frm.call({
+					method: 'mo_transport_custom.mo_transport_custom.doctype.car_entry.car_entry.create_car_expenses',
+					args: {
+						car_entry_name: frm.doc.name,
+						source_doctype: 'External Car Entry'
+					},
+					callback: function(r) {
+						if (r.message && r.message.car_expenses_name) {
+							frm.set_value('car_expenses_entry', r.message.car_expenses_name);
+							frappe.show_alert(__('تم تحديث/إنشاء مصروفات السيارة: {0}', [r.message.car_expenses_name]), 5);
+						}
+					}
+				});
+			}, 100);
+		}
+		
 		// Show summary of expense payables created
 		frm.trigger('show_expense_payables_summary');
 		
 		// Show summary of company receivables created
 		frm.trigger('show_company_receivables_summary');
+	},
+
+	create_car_expenses_doc: function(frm) {
+		if (frm.is_new()) {
+			frappe.msgprint(__('احفظ المستند أولاً'));
+			return;
+		}
+
+		if (!frm.doc.driver) {
+			frappe.msgprint(__('يرجى تحديد السائق أولاً'));
+			return;
+		}
+
+		frm.call({
+			method: 'mo_transport_custom.mo_transport_custom.doctype.car_entry.car_entry.create_car_expenses',
+			args: {
+				car_entry_name: frm.doc.name,
+				source_doctype: 'External Car Entry'
+			},
+			callback: function(r) {
+				if (r.message && r.message.car_expenses_name) {
+					frm.set_value('car_expenses_entry', r.message.car_expenses_name);
+					frappe.msgprint({
+						title: __('تم بنجاح'),
+						message: __('تم إنشاء مستند مصروفات السيارة: {0}', [r.message.car_expenses_name]),
+						indicator: 'green'
+					});
+					frappe.set_route('Form', 'Car Expenses', r.message.car_expenses_name);
+				}
+			}
+		});
 	},
 	
 	show_expense_payables_summary: function(frm) {
@@ -226,6 +353,158 @@ frappe.ui.form.on("External Car Entry", {
 		// For company type: total_subcontractor_amount = nolon_amount
 		frm.set_value('total_subcontractor_amount', total_company_amount);
 	},
+
+	update_external_totals_preview: function(frm) {
+		let nolon_amount = parseFloat(frm.doc.nolon_amount) || 0;
+		let advance_amount = parseFloat(frm.doc.advance_amount) || 0;
+		let calculated_total = nolon_amount - advance_amount;
+		let current_total = parseFloat(frm.doc.total_external_amount) || 0;
+
+		if (calculated_total !== current_total) {
+			frm.set_value('total_external_amount', calculated_total);
+		}
+
+		let paid_amount = parseFloat(frm.doc.paid_amount) || 0;
+		let new_outstanding = calculated_total - paid_amount;
+		if (new_outstanding !== parseFloat(frm.doc.outstanding_amount) || isNaN(parseFloat(frm.doc.outstanding_amount))) {
+			frm.set_value('outstanding_amount', new_outstanding);
+		}
+	},
+
+	refresh_payment_status: function(frm) {
+		if (!frm.doc.name || frm.doc.__islocal) {
+			return;
+		}
+
+		frm.call({
+			method: 'mo_transport_custom.mo_transport_custom.doctype.external_car_entry.external_car_entry.get_external_car_payment_status',
+			args: {
+				car_entry_name: frm.doc.name
+			},
+			callback: function(r) {
+				if (r.message) {
+					if (r.message.total_amount !== undefined) {
+						frm.set_value('total_external_amount', r.message.total_amount);
+					}
+					if (r.message.paid_amount !== undefined) {
+						frm.set_value('paid_amount', r.message.paid_amount);
+					}
+					if (r.message.outstanding_amount !== undefined) {
+						frm.set_value('outstanding_amount', r.message.outstanding_amount);
+					}
+				}
+			}
+		});
+	},
+
+	create_external_payment: function(frm) {
+		if (!frm.doc.company_name) {
+			frappe.msgprint(__('اختر اسم الشركة أولاً'));
+			return;
+		}
+
+		let totalAmount = parseFloat(frm.doc.total_external_amount) || 0;
+		if (totalAmount <= 0) {
+			frappe.msgprint(__('لا يوجد مبلغ لإنشاء دفعة'));
+			return;
+		}
+
+		let paidAmount = parseFloat(frm.doc.paid_amount) || 0;
+		let outstandingAmount = parseFloat(frm.doc.outstanding_amount);
+		if (isNaN(outstandingAmount)) {
+			outstandingAmount = totalAmount - paidAmount;
+		}
+
+		let dialog = new frappe.ui.Dialog({
+			title: __('إنشاء دفع للسيارة الخارجية'),
+			fields: [
+				{
+					fieldtype: 'Data',
+					fieldname: 'company',
+					label: __('اسم الشركة'),
+					read_only: 1,
+					default: frm.doc.company_name
+				},
+				{
+					fieldtype: 'Currency',
+					fieldname: 'total_amount',
+					label: __('الإجمالي'),
+					read_only: 1,
+					default: totalAmount
+				},
+				{
+					fieldtype: 'Currency',
+					fieldname: 'paid_amount',
+					label: __('المدفوع'),
+					read_only: 1,
+					default: paidAmount
+				},
+				{
+					fieldtype: 'Currency',
+					fieldname: 'outstanding',
+					label: __('المتبقي'),
+					read_only: 1,
+					default: outstandingAmount
+				},
+				{
+					fieldtype: 'Column Break'
+				},
+				{
+					fieldtype: 'Link',
+					fieldname: 'cashbank',
+					label: __('نقدي/بنك'),
+					options: 'Cash and Banks',
+					reqd: 1,
+					default: 'العهده اليومية'
+				},
+				{
+					fieldtype: 'Currency',
+					fieldname: 'amount',
+					label: __('مبلغ الدفع'),
+					reqd: 1,
+					default: outstandingAmount > 0 ? outstandingAmount : totalAmount
+				},
+				{
+					fieldtype: 'Date',
+					fieldname: 'date',
+					label: __('تاريخ الدفع'),
+					reqd: 1,
+					default: frm.doc.date || frappe.datetime.get_today()
+				},
+				{
+					fieldtype: 'Text',
+					fieldname: 'notes',
+					label: __('ملاحظات'),
+					default: `دفع من حركة السيارة الخارجية ${frm.doc.name}`
+				}
+			],
+			primary_action_label: __('إنشاء الدفع'),
+			primary_action(values) {
+				if (!values.amount || values.amount <= 0) {
+					frappe.msgprint(__('مبلغ الدفع يجب أن يكون أكبر من صفر'));
+					return;
+				}
+
+				const proceed = () => submit_external_payment(frm, dialog, values);
+				if (outstandingAmount > 0 && values.amount > outstandingAmount) {
+					frappe.confirm(
+						__('المبلغ المدخل ({0}) أكبر من المبلغ المتبقي ({1}). هل تريد المتابعة؟', [
+							format_currency(values.amount),
+							format_currency(outstandingAmount)
+						]),
+						proceed,
+						function() {
+							return;
+						}
+					);
+				} else {
+					proceed();
+				}
+			}
+		});
+
+		dialog.show();
+	},
 	
 	calculate_driver_balance: function(frm) {
 		// Call server method to calculate driver balance
@@ -261,6 +540,44 @@ frappe.ui.form.on("External Car Entry", {
 		}
 	}
 });
+
+function submit_external_payment(frm, dialog, values) {
+	frm.call({
+		method: 'mo_transport_custom.mo_transport_custom.doctype.external_car_entry.external_car_entry.create_external_car_payment',
+		args: {
+			car_entry_name: frm.doc.name,
+			amount: values.amount,
+			cashbank: values.cashbank,
+			date: values.date,
+			notes: values.notes
+		},
+		callback: function(r) {
+			if (r.message && r.message.success) {
+				dialog.hide();
+				if (r.message.paid_amount !== undefined) {
+					frm.set_value('paid_amount', r.message.paid_amount);
+				}
+				if (r.message.outstanding_amount !== undefined) {
+					frm.set_value('outstanding_amount', r.message.outstanding_amount);
+				}
+				frappe.msgprint({
+					title: __('تم بنجاح'),
+					message: __('تم إنشاء الدفع: {0}', [r.message.receivable_name]),
+					indicator: 'green'
+				});
+				setTimeout(function() {
+					frm.refresh();
+				}, 100);
+			} else if (r.message && r.message.error) {
+				frappe.msgprint({
+					title: __('خطأ'),
+					message: r.message.error,
+					indicator: 'red'
+				});
+			}
+		}
+	});
+}
 
 // Event handlers for car_entry_expenses_table
 frappe.ui.form.on("Car Entry Expenses Table", {

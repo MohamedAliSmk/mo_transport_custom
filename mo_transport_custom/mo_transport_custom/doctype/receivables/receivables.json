@@ -8,13 +8,16 @@
  "field_order": [
   "date",
   "type",
+  "car",
   "naming_series",
   "column_break_rcze",
   "cashbank",
   "amount",
   "reference_section",
   "reference_doctype",
+  "column_break_bwct",
   "reference_name",
+  "car_car_entry",
   "rec_details_section",
   "ref_link_user_name",
   "customer_rec",
@@ -35,8 +38,16 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Type",
-   "options": "\n\u0639\u0647\u062f\u0629 \u0645\u0633\u062a\u062e\u0644\u0635\n\u0639\u0647\u062f\u0629 \u0645\u0642\u0627\u0648\u0644\n\u0645\u0642\u0628\u0648\u0636\u0627\u062a \u0645\u0633\u062a\u062e\u0644\u0635\n\u0645\u0642\u0628\u0648\u0636\u0627\u062a \u0645\u0642\u0627\u0648\u0644",
+   "options": "\n\u0639\u0647\u062f\u0629 \u0645\u0633\u062a\u062e\u0644\u0635\n\u0639\u0647\u062f\u0629 \u0645\u0642\u0627\u0648\u0644\n\u0645\u0642\u0628\u0648\u0636\u0627\u062a \u0645\u0633\u062a\u062e\u0644\u0635\n\u0645\u0642\u0628\u0648\u0636\u0627\u062a \u0645\u0642\u0627\u0648\u0644\n\u0648\u0635\u0644 \u062a\u062d\u062a \u062d\u0633\u0627\u0628 \u0633\u064a\u0627\u0631\u0629",
    "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0648\u0635\u0644 \u062a\u062d\u062a \u062d\u0633\u0627\u0628 \u0633\u064a\u0627\u0631\u0629\"",
+   "fieldname": "car",
+   "fieldtype": "Link",
+   "label": "\u0627\u0644\u0633\u064a\u0627\u0631\u0629",
+   "mandatory_depends_on": "eval:doc.type == \"\u0648\u0635\u0644 \u062a\u062d\u062a \u062d\u0633\u0627\u0628 \u0633\u064a\u0627\u0631\u0629\"",
+   "options": "cars"
   },
   {
    "fieldname": "column_break_rcze",
@@ -175,13 +186,24 @@
    "in_list_view": 1,
    "in_preview": 1,
    "label": "\u0627\u0633\u0645 \u0627\u0644\u0648\u0633\u064a\u0637"
+  },
+  {
+   "fieldname": "column_break_bwct",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval: doc.reference_name",
+   "fieldname": "car_car_entry",
+   "fieldtype": "Link",
+   "label": "car (Car Entry)",
+   "options": "cars"
   }
  ],
  "grid_page_length": 50,
  "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-10-04 23:49:14.080732",
+ "modified": "2025-11-22 15:50:14.787921",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Receivables",
@@ -213,6 +235,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

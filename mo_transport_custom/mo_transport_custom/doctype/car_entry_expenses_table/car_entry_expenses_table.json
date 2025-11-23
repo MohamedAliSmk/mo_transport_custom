@@ -17,8 +17,9 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "\u0627\u0644\u0645\u0635\u0631\u0648\u0641",
-   "link_filters": "[[\"Expenses\",\"expense_type\",\"in\",[\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0639\u0645\u064a\u0644\",\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0645\u0642\u0627\u0648\u0644\",\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0633\u0627\u0626\u0642\",null]]]\r\n",
-   "options": "Expenses"
+   "link_filters": "[[\"Expenses\",\"expense_type\",\"in\",[\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0639\u0645\u064a\u0644\",\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0645\u0642\u0627\u0648\u0644\",\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u0633\u0627\u0626\u0642\",\"\u0645\u0635\u0627\u0631\u064a\u0641 \u0635\u064a\u0627\u0646\u0629\",null]]]\r\n",
+   "options": "Expenses",
+   "reqd": 1
   },
   {
    "fieldname": "expense_amount",
@@ -43,13 +44,14 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2025-09-29 23:44:56.965240",
+ "modified": "2025-11-23 19:15:37.245580",
  "modified_by": "Administrator",
  "module": "Mo Transport Custom",
  "name": "Car Entry Expenses Table",
  "owner": "Administrator",
  "permissions": [],
- "sort_field": "modified",
- "sort_order": "DESC",
+ "row_format": "Dynamic",
+ "sort_field": "idx",
+ "sort_order": "ASC",
  "states": []
 }

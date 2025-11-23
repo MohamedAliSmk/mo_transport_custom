@@ -7,11 +7,19 @@ from frappe.utils import flt
 from frappe.model.document import Document
 
 
+def log_short_error(title: str, message: str):
+	"""Log errors with safe title length to avoid truncation issues."""
+	safe_title = (title or "Error")[:100]
+	frappe.log_error(message=message, title=safe_title)
+
+
 class CarEntry(Document):
 	def validate(self):
 		try:
+			ignore_price = bool(self.get("__ignore_price_list"))
+
 			# Always calculate amount from price list if required fields are present
-			if self.nolon and self.territory and self.type:
+			if self.nolon and self.territory and self.type and not ignore_price:
 				self.calculate_amount_from_price_list()
 			
 			# Calculate total driver expenses
@@ -21,7 +29,7 @@ class CarEntry(Document):
 			self.validate_expense_amounts()
 				
 		except Exception as e:
-			frappe.log_error(f"Error in validate for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Validate", f"Error in validate for Car Entry {self.name}: {str(e)}")
 			raise
 	
 	def calculate_total_driver_expenses(self):
@@ -91,7 +99,13 @@ class CarEntry(Document):
 							frappe.db.set_value("Payables", existing_payable.name, "subcontractor", self.subcontractor)
 				else:
 					# Create new payable
-					self.create_expense_payable(expense_row.expense, expense_amount)
+					new_payable = self.create_expense_payable(expense_row.expense, expense_amount)
+					if new_payable:
+						existing_payables_map[expense_row.expense] = frappe._dict({
+							"name": new_payable.name,
+							"expenses": expense_row.expense,
+							"amount": expense_amount
+						})
 					created_count += 1
 			else:
 				# If amount is 0 or negative, delete existing payable if exists
@@ -137,8 +151,9 @@ class CarEntry(Document):
 			# Don't show message during save process to avoid "Not saved" issues
 			# Messages will be shown from client-side after save
 			
+			return payable_doc
 		except Exception as e:
-			frappe.log_error(f"Error creating expense payable for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Expense Payable", f"Error creating expense payable for {self.name}: {str(e)}")
 			frappe.throw(f"Error creating expense payable: {str(e)}")
 	
 	def calculate_amount_from_price_list(self):
@@ -153,23 +168,12 @@ class CarEntry(Document):
 			
 			amount = 0
 			
-			if self.type == "مقاول":
-				# Get amount from subcontractor_price_table
-				amount = self.get_amount_from_table(
-					price_list_doc.subcontractor_price_table, 
-					self.nolon, 
-					self.territory
-				)
-			elif self.type == "مستخلص":
-				# Get amount from customer_price_table
-				amount = self.get_amount_from_table(
-					price_list_doc.customer_price_table, 
-					self.nolon, 
-					self.territory
-				)
-			else:
-				frappe.log_error(f"Invalid type for amount calculation: {self.type}")
-				amount = 0
+			amount = self.get_amount_from_table(
+				price_list_doc.subcontractor_price_table, 
+				self.nolon, 
+				self.territory
+			)
+
 			
 			# Set the auto freight price field with the calculated amount
 			self.auto_freight_price = amount
@@ -182,12 +186,13 @@ class CarEntry(Document):
 					frappe.log_error(f"Preventing overwrite: calculated amount is 0.0, keeping current value {old_amount} for Car Entry {self.name}")
 				else:
 					self.nolon_amount = amount
+					self.set("__ignore_price_list", 0)
 					frappe.log_error(f"Amount calculated for Car Entry {self.name}: nolon={self.nolon}, territory={self.territory}, type={self.type}, old_amount={old_amount}, new_amount={amount}")
 			else:
 				frappe.log_error(f"No amount found for Car Entry {self.name}: nolon={self.nolon}, territory={self.territory}, type={self.type}")
 	
 		except Exception as e:
-			frappe.log_error(f"Error calculating amount for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Amount", f"Error calculating amount for Car Entry {self.name}: {str(e)}")
 			# Don't set amount to 0 on error, keep existing value if any
 			if not hasattr(self, 'nolon_amount') or self.nolon_amount is None:
 				self.nolon_amount = 0
@@ -207,7 +212,7 @@ class CarEntry(Document):
 					frappe.log_error(f"Found amount in table: nolon={nolon}, territory={territory}, amount={amount}")
 					return amount
 				except (ValueError, TypeError) as e:
-					frappe.log_error(f"Error converting price to float: {row.price}, error: {str(e)}")
+					log_short_error("Car Entry Amount", f"Error converting price to float: {row.price}, error: {str(e)}")
 					return 0
 		
 		frappe.log_error(f"No matching row found in table for nolon={nolon}, territory={territory}")
@@ -221,20 +226,25 @@ class CarEntry(Document):
 			
 			# Ensure all expenses have corresponding payables
 			self.ensure_all_expense_payables_exist()
+
+			# Create/refresh related Car Expenses document
+			create_car_expenses(self.name)
 			
 			# Commission payables removed as per requirement
 			# if self.nolon_amount and self.driver:
 			# 	self.create_driver_commission_entry()
 		except Exception as e:
-			frappe.log_error(f"Error in after_insert for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry After Insert", f"Error in after_insert for Car Entry {self.name}: {str(e)}")
 			# Don't raise the exception to avoid blocking the document creation
 			frappe.msgprint(f"Warning: Some related records could not be created: {str(e)}")
 	
 	def on_update(self):
 		"""Trigger when document is updated"""
 		try:
+			ignore_price = bool(self.get("__ignore_price_list"))
+
 			# Recalculate amount if required fields are present
-			if self.nolon and self.territory and self.type:
+			if self.nolon and self.territory and self.type and not ignore_price:
 				self.calculate_amount_from_price_list()
 			
 			# Handle expense payables when document is updated
@@ -247,7 +257,7 @@ class CarEntry(Document):
 			# if self.nolon_amount and self.driver:
 			# 	self.create_driver_commission_entry()
 		except Exception as e:
-			frappe.log_error(f"Error in on_update for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Update", f"Error in on_update for Car Entry {self.name}: {str(e)}")
 			# Don't raise the exception to avoid blocking the document update
 			frappe.msgprint(f"Warning: Some related records could not be updated: {str(e)}")
 	
@@ -268,9 +278,9 @@ class CarEntry(Document):
 				try:
 					frappe.delete_doc("Payables", payable.name)
 				except Exception as e:
-					frappe.log_error(f"Error deleting expense payable {payable.name}: {str(e)}")
+					log_short_error("Car Entry Delete Payable", f"Error deleting expense payable {payable.name}: {str(e)}")
 		except Exception as e:
-			frappe.log_error(f"Error in on_trash for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Trash", f"Error in on_trash for Car Entry {self.name}: {str(e)}")
 	
 	# Note: on_cancel method removed since Car Entry is not submitable
 	
@@ -326,7 +336,7 @@ class CarEntry(Document):
 				commission_doc.insert()
 			
 		except Exception as e:
-			frappe.log_error(f"Error creating driver commission entry for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Commission", f"Error creating driver commission entry for Car Entry {self.name}: {str(e)}")
 			# Don't throw error to avoid blocking car entry validation
 			frappe.msgprint(f"Warning: Could not create commission entry: {str(e)}")
 	
@@ -335,7 +345,7 @@ class CarEntry(Document):
 		try:
 			self.handle_expense_payables()
 		except Exception as e:
-			frappe.log_error(f"Error updating expense payables for Car Entry {self.name}: {str(e)}")
+			log_short_error("Car Entry Expense Payables", f"Error updating expense payables for Car Entry {self.name}: {str(e)}")
 			frappe.throw(f"Error updating expense payables: {str(e)}")
 	
 	def ensure_all_expense_payables_exist(self):
@@ -374,7 +384,7 @@ class CarEntry(Document):
 				self.create_expense_payable(missing_expense["expense"], missing_expense["amount"])
 				created_count += 1
 			except Exception as e:
-				frappe.log_error(f"Error creating missing expense payable for {missing_expense['expense']}: {str(e)}")
+				log_short_error("Car Entry Missing Payable", f"Error creating missing expense payable for {missing_expense['expense']}: {str(e)}")
 		
 		# Only show message if expenses were created
 		if created_count > 0:
@@ -414,7 +424,7 @@ def calculate_amount_from_price_list(doc_name, nolon, territory, type):
 		return {"amount": amount, "auto_freight_price": amount}
 		
 	except Exception as e:
-		frappe.log_error(f"Error calculating amount for Car Entry {doc_name}: {str(e)}")
+		log_short_error("Car Entry Amount API", f"Error calculating amount for Car Entry {doc_name}: {str(e)}")
 		return {"amount": 0, "auto_freight_price": 0}
 
 
@@ -431,7 +441,7 @@ def get_amount_from_table_data(table_data, nolon, territory):
 				frappe.log_error(f"Helper function found amount: nolon={nolon}, territory={territory}, amount={amount}")
 				return amount
 			except (ValueError, TypeError) as e:
-				frappe.log_error(f"Error in helper function converting price: {row.price}, error: {str(e)}")
+				log_short_error("Car Entry Amount Helper", f"Error in helper function converting price: {row.price}, error: {str(e)}")
 				return 0
 	
 	frappe.log_error(f"Helper function no matching row for nolon={nolon}, territory={territory}")
@@ -468,7 +478,7 @@ def get_auto_freight_price(nolon, territory, type):
 		return {"auto_freight_price": amount}
 		
 	except Exception as e:
-		frappe.log_error(f"Error getting auto freight price: {str(e)}")
+		log_short_error("Car Entry Auto Freight", f"Error getting auto freight price: {str(e)}")
 		return {"auto_freight_price": 0}
 
 
@@ -519,7 +529,7 @@ def create_automatic_driver_advance(car_entry_name, driver, amount):
 		return {"payable_name": payable_doc.name, "existing": False}
 		
 	except Exception as e:
-		frappe.log_error(f"Error creating automatic driver advance for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Driver Advance", f"Error creating automatic driver advance for Car Entry {car_entry_name}: {str(e)}")
 		frappe.throw(f"Error creating automatic driver advance: {str(e)}")
 
 
@@ -553,7 +563,7 @@ def create_driver_advance(car_entry_name, driver, amount):
 		return {"payable_name": payable_doc.name}
 		
 	except Exception as e:
-		frappe.log_error(f"Error creating driver advance for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Driver Advance", f"Error creating driver advance for Car Entry {car_entry_name}: {str(e)}")
 		frappe.throw(f"Error creating driver advance: {str(e)}")
 
 
@@ -576,7 +586,7 @@ def create_custom_driver_advance(car_entry_name, driver, cashbank, amount):
 		return {"payable_name": payable_doc.name}
 		
 	except Exception as e:
-		frappe.log_error(f"Error creating custom driver advance for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Driver Advance", f"Error creating custom driver advance for Car Entry {car_entry_name}: {str(e)}")
 		frappe.throw(f"Error creating custom driver advance: {str(e)}")
 
 
@@ -609,40 +619,45 @@ def create_contractor_customer_advance(car_entry_name, type, subcontractor=None,
 		return {"receivable_name": receivable_doc.name}
 		
 	except Exception as e:
-		frappe.log_error(f"Error creating contractor/customer advance for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Contractor Advance", f"Error creating contractor/customer advance for Car Entry {car_entry_name}: {str(e)}")
 		frappe.throw(f"Error creating contractor/customer advance: {str(e)}")
 
 
 @frappe.whitelist()
-def fetch_default_expenses(type):
-	"""Fetch default expenses from Car Entry Expenses based on type"""
+def fetch_default_expenses(type=None):
+	"""Fetch default expenses from Car Entry Expenses based on type.
+
+	If no type is provided, defaults to contractor expenses.
+	"""
 	try:
 		# Get the Car Entry Expenses document (it's a single document)
-		car_entry_expenses_doc = frappe.get_doc("Car Entry Expenses")
+		car_entry_expenses_doc = frappe.db.get_all(
+			"Car Entry Expenses Table",
+			filters={
+				"parent": "Car Entry Expenses",
+				"parentfield": "subcontractor_expenses_table"
+			},
+			fields=["expense", "expense_amount", "quantity", "notes"]
+		)
 		
 		expenses = []
 		
-		if type == "مقاول":
-			# Get expenses from subcontractor_expenses_table
-			if car_entry_expenses_doc.subcontractor_expenses_table:
-				for row in car_entry_expenses_doc.subcontractor_expenses_table:
-					expenses.append({
-						"expense": row.expense,
-						"expense_amount": row.expense_amount
-					})
-		elif type == "مستخلص":
-			# Get expenses from customer_expenses_table
-			if car_entry_expenses_doc.customer_expenses_table:
-				for row in car_entry_expenses_doc.customer_expenses_table:
-					expenses.append({
-						"expense": row.expense,
-						"expense_amount": row.expense_amount
-					})
+		# Get expenses from subcontractor_expenses_table
+		if car_entry_expenses_doc:
+			for row in car_entry_expenses_doc:
+				quantity = row.quantity if row.quantity is not None else 1
+				expenses.append({
+					"expense": row.expense,
+					"expense_amount": row.expense_amount,
+					"quantity": quantity,
+					"notes": row.notes or ""
+				})
+
 		
 		return {"expenses": expenses}
 		
 	except Exception as e:
-		frappe.log_error(f"Error fetching default expenses for type {type}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error fetching default expenses for type {type}: {str(e)}")
 		return {"expenses": []}
 
 
@@ -662,7 +677,7 @@ def get_expense_payables_summary(car_entry_name):
 		return {"payables": payables}
 		
 	except Exception as e:
-		frappe.log_error(f"Error getting expense payables summary for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error getting expense payables summary for Car Entry {car_entry_name}: {str(e)}")
 		return {"payables": []}
 
 
@@ -684,7 +699,7 @@ def create_expense_payables_manually(car_entry_name):
 		return {"success": True, "count": count}
 		
 	except Exception as e:
-		frappe.log_error(f"Error manually creating expense payables for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error manually creating expense payables for Car Entry {car_entry_name}: {str(e)}")
 		return {"success": False, "error": str(e)}
 
 
@@ -697,7 +712,7 @@ def update_expense_payables(car_entry_name):
 		return {"success": True}
 		
 	except Exception as e:
-		frappe.log_error(f"Error updating expense payables for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error updating expense payables for Car Entry {car_entry_name}: {str(e)}")
 		return {"success": False, "error": str(e)}
 
 
@@ -750,7 +765,7 @@ def calculate_driver_balance(driver):
 		return {"balance": driver_balance}
 		
 	except Exception as e:
-		frappe.log_error(f"Error calculating driver balance for driver {driver}: {str(e)}")
+		log_short_error("Car Entry Driver Balance", f"Error calculating driver balance for driver {driver}: {str(e)}")
 		return {"balance": 0, "details": {}}
 
 
@@ -774,12 +789,12 @@ def clear_expense_payables(car_entry_name):
 				frappe.delete_doc("Payables", payable.name)
 				count += 1
 			except Exception as e:
-				frappe.log_error(f"Error deleting expense payable {payable.name}: {str(e)}")
+				log_short_error("Car Entry Delete Payable", f"Error deleting expense payable {payable.name}: {str(e)}")
 		
 		return {"success": True, "count": count}
 		
 	except Exception as e:
-		frappe.log_error(f"Error clearing expense payables for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error clearing expense payables for Car Entry {car_entry_name}: {str(e)}")
 		return {"success": False, "error": str(e)}
 
 
@@ -793,7 +808,7 @@ def ensure_all_expense_payables_exist(car_entry_name):
 		return {"success": True, "created_count": created_count}
 		
 	except Exception as e:
-		frappe.log_error(f"Error ensuring expense payables exist for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error ensuring expense payables exist for Car Entry {car_entry_name}: {str(e)}")
 		return {"success": False, "error": str(e)}
 
 
@@ -833,7 +848,7 @@ def get_missing_expense_payables(car_entry_name):
 		return {"missing_expenses": missing_expenses}
 		
 	except Exception as e:
-		frappe.log_error(f"Error getting missing expense payables for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Expenses", f"Error getting missing expense payables for Car Entry {car_entry_name}: {str(e)}")
 		return {"missing_expenses": [], "error": str(e)}
 
 
@@ -867,7 +882,7 @@ def fetch_driver_expenses():
 		return {"expenses": expenses}
 		
 	except Exception as e:
-		frappe.log_error(f"Error fetching driver expenses: {str(e)}")
+		log_short_error("Car Entry Driver Expenses", f"Error fetching driver expenses: {str(e)}")
 		return {"expenses": []}
 
 
@@ -897,29 +912,61 @@ def create_contractor_payment(car_entry_name, subcontractor, cashbank, amount, n
 		return {"receivable_name": receivable_doc.name}
 		
 	except Exception as e:
-		frappe.log_error(f"Error creating contractor payment for Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry Contractor Payment", f"Error creating contractor payment for Car Entry {car_entry_name}: {str(e)}")
 		frappe.throw(f"Error creating contractor payment: {str(e)}")
 
 
 @frappe.whitelist()
-def create_car_expenses(car_entry_name):
-	"""Create a Car Expenses document populated from Car Entry."""
+def create_car_expenses(car_entry_name=None, source_doctype=None):
+	"""Create or update a Car Expenses document populated from Car Entry records."""
 	try:
-		car_entry = frappe.get_doc("Car Entry", car_entry_name)
+		if not car_entry_name:
+			form_dict = getattr(frappe.local, "form_dict", {}) or {}
+			car_entry_name = form_dict.get("car_entry_name") or form_dict.get("docname") or form_dict.get("name")
+			source_doctype = source_doctype or form_dict.get("source_doctype")
+		
+		if not car_entry_name:
+			frappe.throw(_("Car Entry name is required to create Car Expenses."))
 
-		# Try to find existing Car Expenses for the same key fields to update instead of duplicate
+		source_doctype = source_doctype or "Car Entry"
+		if source_doctype not in ("Car Entry", "External Car Entry"):
+			frappe.throw(_("Unsupported source DocType for Car Expenses creation."))
+
+		car_entry = frappe.get_doc(source_doctype, car_entry_name)
+
+		driver = getattr(car_entry, "driver", None)
+		car_value = getattr(car_entry, "car", None) or getattr(car_entry, "car_no", None)
+
+		if not driver:
+			frappe.throw(_("Driver is required to create Car Expenses."))
+		if not car_value:
+			frappe.throw(_("Car is required to create Car Expenses."))
+
+		allowed_types = {"مقاول", "مستخلص"}
+		expense_type = getattr(car_entry, "type", None)
+		if expense_type not in allowed_types:
+			if getattr(car_entry, "customer", None) or getattr(car_entry, "company_name", None):
+				expense_type = "مستخلص"
+			else:
+				expense_type = "مقاول"
+
 		filters = {
 			"date": car_entry.date or frappe.utils.today(),
-			"type": car_entry.type,
-			"driver": getattr(car_entry, "driver", None),
-			"car": getattr(car_entry, "car", None),
+			"type": expense_type,
+			"driver": driver,
+			"car": car_value,
 			"nolon": getattr(car_entry, "nolon", None),
 			"territory": getattr(car_entry, "territory", None),
 		}
-		if car_entry.type == "مقاول":
+
+		if expense_type == "مقاول":
 			filters["subcontractor"] = getattr(car_entry, "subcontractor", None)
-		elif car_entry.type == "مستخلص":
-			filters["customer"] = getattr(car_entry, "customer", None)
+			if not filters["subcontractor"]:
+				frappe.throw(_("Subcontractor is required to create contractor Car Expenses."))
+		else:
+			filters["customer"] = getattr(car_entry, "customer", None) or getattr(car_entry, "company_name", None)
+			if not filters["customer"]:
+				frappe.throw(_("Customer is required to create customer Car Expenses."))
 
 		existing = frappe.get_all("Car Expenses", filters=filters, fields=["name"], limit=1)
 
@@ -946,7 +993,6 @@ def create_car_expenses(car_entry_name):
 		# Replace driver expenses child table with values from Car Entry Expenses doctype
 		car_expenses.set("driver_expenes_table", [])
 		
-		# Fetch driver expenses from Car Entry Expenses doctype
 		try:
 			driver_expenses = frappe.db.get_all("Car Entry Expenses Table", 
 				filters={
@@ -963,7 +1009,6 @@ def create_car_expenses(car_entry_name):
 					child.expense_amount = row.expense_amount or 0
 					child.notes = row.notes
 			else:
-				# Fallback to current car entry expenses if driver expenses table is empty
 				if getattr(car_entry, "car_entry_expenses_table", None):
 					for row in car_entry.car_entry_expenses_table:
 						child = car_expenses.append("driver_expenes_table", {})
@@ -971,8 +1016,7 @@ def create_car_expenses(car_entry_name):
 						child.expense_amount = getattr(row, "expense_amount", 0) or 0
 						child.notes = getattr(row, "notes", None)
 		except Exception as e:
-			frappe.log_error(f"Error fetching driver expenses from Car Entry Expenses: {str(e)}")
-			# Fallback to current car entry expenses on error
+			log_short_error("Car Entry Expenses", f"Error fetching driver expenses from Car Entry Expenses: {str(e)}")
 			if getattr(car_entry, "car_entry_expenses_table", None):
 				for row in car_entry.car_entry_expenses_table:
 					child = car_expenses.append("driver_expenes_table", {})
@@ -980,7 +1024,6 @@ def create_car_expenses(car_entry_name):
 					child.expense_amount = getattr(row, "expense_amount", 0) or 0
 					child.notes = getattr(row, "notes", None)
 
-		# Set total driver expenses
 		car_expenses.total_driver_expences = getattr(car_entry, "total_driver_expences", 0) or 0
 
 		if car_expenses.get("name"):
@@ -988,7 +1031,12 @@ def create_car_expenses(car_entry_name):
 		else:
 			car_expenses.insert()
 
+		source_meta = frappe.get_meta(source_doctype)
+		if source_meta.has_field("car_expenses_entry"):
+			frappe.db.set_value(source_doctype, car_entry_name, "car_expenses_entry", car_expenses.name)
+			car_entry.car_expenses_entry = car_expenses.name
+
 		return {"car_expenses_name": car_expenses.name}
 	except Exception as e:
-		frappe.log_error(f"Error creating Car Expenses from Car Entry {car_entry_name}: {str(e)}")
+		log_short_error("Car Entry -> Car Expenses", f"Error creating Car Expenses from {source_doctype} {car_entry_name}: {str(e)}")
 		frappe.throw(_(f"Error creating Car Expenses: {str(e)}"))

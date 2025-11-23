@@ -28,7 +28,10 @@
   "section_break_mkpc",
   "total_expenses",
   "total_amount",
-  "net_amount"
+  "net_amount",
+  "column_break_payment",
+  "paid_amount",
+  "outstanding_amount"
  ],
  "fields": [
   {
@@ -162,6 +165,22 @@
    "fieldtype": "Float",
    "hidden": 1,
    "label": "Net Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_payment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "paid_amount",
+   "fieldtype": "Currency",
+   "label": "المبلغ المدفوع",
+   "read_only": 1
+  },
+  {
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "المبلغ المتبقي",
    "read_only": 1
   }
  ],

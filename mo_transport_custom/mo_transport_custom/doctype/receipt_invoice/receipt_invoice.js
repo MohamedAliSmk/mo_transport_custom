@@ -13,6 +13,11 @@ frappe.ui.form.on("Receipt Invoice", {
 		calculate_total_expenses(frm);
 		calculate_total_amount(frm);
 		
+		// Update outstanding amount on refresh
+		if (!frm.is_new()) {
+			update_outstanding_amount(frm);
+		}
+		
 		// Add payment creation button for submitted documents
 		if (!frm.is_new() && frm.doc.total_amount > 0) {
 			frm.add_custom_button(__('إنشاء دفع'), function() {
@@ -154,6 +159,24 @@ function fetch_customer_expenses(frm) {
 	});
 }
 
+// Update outstanding amount from server
+function update_outstanding_amount(frm) {
+	if (frm.doc.name) {
+		frappe.call({
+			method: "mo_transport_custom.mo_transport_custom.doctype.receipt_invoice.receipt_invoice.update_outstanding_amount",
+			args: {
+				receipt_invoice_name: frm.doc.name
+			},
+			callback: function(r) {
+				if (r.message && r.message.success) {
+					frm.set_value('paid_amount', r.message.paid_amount);
+					frm.set_value('outstanding_amount', r.message.outstanding_amount);
+				}
+			}
+		});
+	}
+}
+
 // Create payment from Receipt Invoice
 function create_payment_from_receipt_invoice(frm) {
 	if (!frm.doc.mostakhles) {
@@ -177,11 +200,35 @@ function create_payment_from_receipt_invoice(frm) {
 				read_only: 1
 			},
 			{
+				label: __('الإجمالي'),
+				fieldtype: 'Currency',
+				fieldname: 'total_amount',
+				default: frm.doc.total_amount || 0,
+				read_only: 1
+			},
+			{
+				label: __('المدفوع'),
+				fieldtype: 'Currency',
+				fieldname: 'paid_amount',
+				default: frm.doc.paid_amount || 0,
+				read_only: 1
+			},
+			{
+				label: __('المتبقي'),
+				fieldtype: 'Currency',
+				fieldname: 'outstanding',
+				default: frm.doc.outstanding_amount || 0,
+				read_only: 1
+			},
+			{
+				fieldtype: 'Column Break'
+			},
+			{
 				label: __('مبلغ الدفع'),
 				fieldtype: 'Currency',
 				fieldname: 'amount',
 				reqd: 1,
-				default: frm.doc.total_amount || 0
+				default: frm.doc.outstanding_amount || frm.doc.total_amount || 0
 			},
 			{
 				label: __('تاريخ الدفع'),
@@ -202,39 +249,64 @@ function create_payment_from_receipt_invoice(frm) {
 				return;
 			}
 			
-			frappe.call({
-				method: "mo_transport_custom.mo_transport_custom.doctype.receipt_invoice.receipt_invoice.create_payment_and_receivable",
-				args: {
-					receipt_invoice_name: frm.doc.name,
-					amount: values.amount,
-					customer: values.customer,
-					date: values.date,
-					policy_no: frm.doc.policy_no,
-					certificate_no: frm.doc.certificate_no,
-					company_name: frm.doc.company_name
-				},
-				callback: function(r) {
-					if (r.message && r.message.success) {
-						frappe.msgprint({
-							title: __('نجح'),
-							message: __('تم إنشاء الدفع بنجاح: {0}', [r.message.receivable_name]),
-							indicator: 'green'
-						});
-						
-						// Close dialog and reload the form
-						d.hide();
-						frm.reload_doc();
-					} else {
-						frappe.msgprint({
-							title: __('خطأ'),
-							message: r.message.error || __('حدث خطأ أثناء إنشاء الدفع'),
-							indicator: 'red'
-						});
+			// Check if amount exceeds outstanding
+			let outstanding_amount = flt(frm.doc.outstanding_amount) || 0;
+			if (values.amount > outstanding_amount && outstanding_amount > 0) {
+				frappe.confirm(
+					__('المبلغ المدخل ({0}) أكبر من المبلغ المتبقي ({1}). هل تريد المتابعة؟', 
+						[format_currency(values.amount), format_currency(outstanding_amount)]),
+					function() {
+						// User confirmed, proceed with payment
+						create_receivable_payment(frm, values, d);
+					},
+					function() {
+						// User cancelled, do nothing
+						return;
 					}
-				}
-			});
+				);
+				return;
+			}
+			
+			// Proceed with payment
+			create_receivable_payment(frm, values, d);
 		}
 	});
 	
 	d.show();
+}
+
+// Helper function to create receivable payment
+function create_receivable_payment(frm, values, dialog) {
+	frappe.call({
+		method: "mo_transport_custom.mo_transport_custom.doctype.receipt_invoice.receipt_invoice.create_payment_and_receivable",
+		args: {
+			receipt_invoice_name: frm.doc.name,
+			amount: values.amount,
+			customer: values.customer,
+			date: values.date,
+			policy_no: frm.doc.policy_no,
+			certificate_no: frm.doc.certificate_no,
+			company_name: frm.doc.company_name
+		},
+		callback: function(r) {
+			if (r.message && r.message.success) {
+				frappe.msgprint({
+					title: __('نجح'),
+					message: __('تم إنشاء الدفع بنجاح: {0}', [r.message.receivable_name]),
+					indicator: 'green'
+				});
+				
+				// Close dialog and refresh amounts
+				dialog.hide();
+				update_outstanding_amount(frm);
+				frm.refresh_fields(['paid_amount', 'outstanding_amount']);
+			} else {
+				frappe.msgprint({
+					title: __('خطأ'),
+					message: r.message.error || __('حدث خطأ أثناء إنشاء الدفع'),
+					indicator: 'red'
+				});
+			}
+		}
+	});
 }

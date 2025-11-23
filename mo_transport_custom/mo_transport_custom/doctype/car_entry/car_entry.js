@@ -1,8 +1,42 @@
 // Copyright (c) 2025, Mo Transport Custom and contributors
 // For license information, please see license.txt
 
+function set_manual_nolon_flag(frm, isManual) {
+	const manual = !!isManual;
+	frm._manual_nolon_amount = manual;
+	frm.doc.__ignore_price_list = manual ? 1 : 0;
+	if (frm.fields_dict && frm.fields_dict.__ignore_price_list) {
+		frm.refresh_field('__ignore_price_list');
+	}
+}
+
+function set_nolon_amount_from_server(frm, value, afterSetCallback) {
+	frm._setting_nolon_amount_from_script = true;
+
+	const finalize = function() {
+		frm._setting_nolon_amount_from_script = false;
+		set_manual_nolon_flag(frm, false);
+
+		if (typeof afterSetCallback === 'function') {
+			afterSetCallback();
+		}
+	};
+
+	const setValuePromise = frm.set_value('nolon_amount', value);
+
+	if (setValuePromise && typeof setValuePromise.then === 'function') {
+		setValuePromise.then(finalize).catch(() => finalize());
+	} else {
+		finalize();
+	}
+}
+
 frappe.ui.form.on("Car Entry", {
 	refresh(frm) {		
+		if (frm.doc.__ignore_price_list) {
+			frm._manual_nolon_amount = true;
+		}
+
 		// Removed manual contractor/customer advance button; now driven by fields
 		
 		// Add button to refresh driver balance if driver is selected
@@ -22,7 +56,13 @@ frappe.ui.form.on("Car Entry", {
 		// Add manual calculation button for debugging
 		if (frm.doc.nolon && frm.doc.territory && frm.doc.type) {
 			frm.add_custom_button(__('إعادة حساب مبلغ النولون'), function() {
-				frm.trigger('calculate_amount');
+				set_manual_nolon_flag(frm, false);
+				frm._force_calculate_nolon_amount = true;
+				try {
+					frm.trigger('calculate_amount');
+				} finally {
+					frm._force_calculate_nolon_amount = false;
+				}
 			}, __('Actions'));
 		}
 		
@@ -34,12 +74,12 @@ frappe.ui.form.on("Car Entry", {
 		
 		
 		// Fetch default expenses for new documents
-		if (frm.doc.__islocal && frm.doc.type && (!frm.doc.car_entry_expenses_table || frm.doc.car_entry_expenses_table.length === 0)) {
+		if (frm.doc.__islocal && (!frm.doc.car_entry_expenses_table || frm.doc.car_entry_expenses_table.length === 0)) {
 			frm.trigger('fetch_default_expenses');
 		}
 		
 		// Auto-calculate amount if all required fields are present
-		if (frm.doc.nolon && frm.doc.territory && frm.doc.type) {
+		if (frm.is_new() && frm.doc.nolon && frm.doc.territory && frm.doc.type) {
 			frm.trigger('calculate_amount');
 		}
 		
@@ -188,6 +228,7 @@ frappe.ui.form.on("Car Entry", {
 		// Trigger amount calculation when nolon changes
 		console.log('Nolon field changed to:', frm.doc.nolon);
 		if (frm.doc.nolon && frm.doc.territory && frm.doc.type) {
+			set_manual_nolon_flag(frm, false);
 			console.log('Triggering calculate_amount from nolon change');
 			frm.trigger('calculate_amount');
 		} else {
@@ -202,6 +243,14 @@ frappe.ui.form.on("Car Entry", {
 	nolon_amount: function(frm) {
 		// Trigger type-specific calculations when nolon_amount changes
 		console.log('Nolon amount changed to:', frm.doc.nolon_amount);
+
+		if (!frm._setting_nolon_amount_from_script) {
+			const hasManualValue = frm.doc.nolon_amount !== undefined &&
+				frm.doc.nolon_amount !== null &&
+				frm.doc.nolon_amount !== '';
+			set_manual_nolon_flag(frm, hasManualValue);
+		}
+
 		frm.trigger('calculate_type_specific_totals');
 	},
 	
@@ -209,6 +258,7 @@ frappe.ui.form.on("Car Entry", {
 		// Trigger amount calculation when territory changes
 		console.log('Territory field changed to:', frm.doc.territory);
 		if (frm.doc.nolon && frm.doc.territory && frm.doc.type) {
+			set_manual_nolon_flag(frm, false);
 			console.log('Triggering calculate_amount from territory change');
 			frm.trigger('calculate_amount');
 		} else {
@@ -224,6 +274,7 @@ frappe.ui.form.on("Car Entry", {
 		// Trigger amount calculation when type changes
 		console.log('Type field changed to:', frm.doc.type);
 		if (frm.doc.nolon && frm.doc.territory && frm.doc.type) {
+			set_manual_nolon_flag(frm, false);
 			console.log('Triggering calculate_amount from type change');
 			frm.trigger('calculate_amount');
 		} else {
@@ -234,13 +285,13 @@ frappe.ui.form.on("Car Entry", {
 			});
 		}
 		
-		// Fetch default expenses when type changes
-		if (frm.doc.type) {
-			frm.trigger('fetch_default_expenses');
-		}
-		
 		// Calculate type-specific totals when type changes
 		frm.trigger('calculate_type_specific_totals');
+
+		// Re-fetch default expenses when the type is selected for a new document and the table is still empty
+		if (frm.doc.__islocal && (!frm.doc.car_entry_expenses_table || frm.doc.car_entry_expenses_table.length === 0)) {
+			frm.trigger('fetch_default_expenses');
+		}
 	},
 	
 	driver_advance_amount: function(frm) {
@@ -259,6 +310,11 @@ frappe.ui.form.on("Car Entry", {
 			type: frm.doc.type
 		});
 		
+		if ((frm._manual_nolon_amount || frm.doc.__ignore_price_list) && !frm._force_calculate_nolon_amount) {
+			console.log('Manual nolon_amount detected; skipping automatic fetch.');
+			return;
+		}
+
 		if (frm.doc.nolon && frm.doc.territory && frm.doc.type) {
 			frm.call({
 				method: 'mo_transport_custom.mo_transport_custom.doctype.car_entry.car_entry.calculate_amount_from_price_list',
@@ -285,11 +341,12 @@ frappe.ui.form.on("Car Entry", {
 							frappe.show_alert(__('تم الاحتفاظ بالقيمة الحالية لمنع الكتابة فوقها بقيمة صفرية'), 3);
 						} else if (currentAmount !== newAmount) {
 							console.log('Setting nolon_amount to:', r.message.amount, '(was:', currentAmount, ')');
-							frm.set_value('nolon_amount', r.message.amount);
-							// Recalculate total amount after nolon amount changes
-							frm.trigger('calculate_expenses_amount');
-							// Also calculate type-specific totals
-							frm.trigger('calculate_type_specific_totals');
+							set_nolon_amount_from_server(frm, r.message.amount, function() {
+								// Recalculate total amount after nolon amount changes
+								frm.trigger('calculate_expenses_amount');
+								// Also calculate type-specific totals
+								frm.trigger('calculate_type_specific_totals');
+							});
 						} else {
 							console.log('Amount unchanged, keeping current value:', currentAmount);
 						}
@@ -355,6 +412,9 @@ frappe.ui.form.on("Car Entry", {
 	},
 	
 	after_save: function(frm) {
+		// Calculate type-specific totals on every save
+		frm.trigger('calculate_type_specific_totals');
+		
 		// REMOVED: Automatic expense payables creation to prevent save issues
 		// Create driver advance after document is saved if conditions are met
 		if (frm.doc.driver_advance_amount && frm.doc.driver && !frm.doc.driver_advance_entry && frm.doc.driver_advance_amount > 0) {
@@ -420,6 +480,7 @@ frappe.ui.form.on("Car Entry", {
 					args: { car_entry_name: frm.doc.name },
 					callback: function(r) {
 						if (r.message && r.message.car_expenses_name) {
+							frm.set_value('car_expenses_entry', r.message.car_expenses_name);
 							frappe.show_alert(__('تم تحديث/إنشاء مصروفات السيارة: {0}', [r.message.car_expenses_name]), 5);
 						}
 					}
@@ -537,14 +598,10 @@ frappe.ui.form.on("Car Entry", {
 	
 	fetch_default_expenses: function(frm) {
 		// Fetch default expenses from Car Entry Expenses based on type
-		if (!frm.doc.type) {
-			return;
-		}
-		
 		frm.call({
 			method: 'mo_transport_custom.mo_transport_custom.doctype.car_entry.car_entry.fetch_default_expenses',
 			args: {
-				type: frm.doc.type
+				type: frm.doc.type || 'مقاول'
 			},
 			callback: function(r) {
 				if (r.message && r.message.expenses && r.message.expenses.length > 0) {
@@ -556,6 +613,9 @@ frappe.ui.form.on("Car Entry", {
 						let row = frm.add_child('car_entry_expenses_table');
 						row.expense = expense.expense;
 						row.expense_amount = expense.expense_amount;
+						let quantity = (expense.quantity === undefined || expense.quantity === null) ? 1 : expense.quantity;
+						row.quantity = quantity;
+						row.notes = expense.notes || '';
 					});
 					
 					// Refresh the table
@@ -629,16 +689,11 @@ frappe.ui.form.on("Car Entry", {
 		let expenses_amount = parseFloat(frm.doc.expenses_amount) || 0;
 		let contractor_advance_amount = parseFloat(frm.doc.contractor_advance_amount) || 0;
 		if (frm.doc.type === "مقاول") {
-			// For contractor type: total_subcontractor_amount = nolon_amount
-			let total_customer = (nolon_amount + expenses_amount) -( contractor_advance_amount);
+			// For contractor type: total_subcontractor_amount = (nolon_amount + expenses_amount) - contractor_advance_amount
+			let total_subcontractor_amount = (nolon_amount + expenses_amount) - contractor_advance_amount;
 
-			frm.set_value('total_subcontractor_amount', total_customer);
+			frm.set_value('total_subcontractor_amount', total_subcontractor_amount);
 			frm.set_value('total_customer_amount', 0);
-		} else if (frm.doc.type === "مستخلص") {
-			// For customer type: total_customer_amount = nolon_amount + expenses_amount
-			let total_customer = nolon_amount + expenses_amount;
-			frm.set_value('total_customer_amount', total_customer);
-			frm.set_value('total_subcontractor_amount', 0);
 		} else {
 			// Reset both fields if type is not set
 			frm.set_value('total_customer_amount', 0);
@@ -657,7 +712,7 @@ frappe.ui.form.on("Car Entry", {
 			frappe.msgprint(__('لا يوجد مبلغ للدفع'));
 			return;
 		}
-		
+
 		// Create popup dialog for payment details
 		let d = new frappe.ui.Dialog({
 			title: __('إنشاء دفع للمقاول'),
@@ -688,30 +743,30 @@ frappe.ui.form.on("Car Entry", {
 			primary_action: function() {
 				let values = d.get_values();
 				if (!values) return;
-				
-				frm.call({
-					method: 'mo_transport_custom.mo_transport_custom.doctype.car_entry.car_entry.create_contractor_payment',
-					args: {
-						car_entry_name: frm.doc.name,
-						subcontractor: frm.doc.subcontractor,
-						cashbank: values.cashbank,
-						amount: values.amount,
+
+	frm.call({
+		method: 'mo_transport_custom.mo_transport_custom.doctype.car_entry.car_entry.create_contractor_payment',
+		args: {
+			car_entry_name: frm.doc.name,
+			subcontractor: frm.doc.subcontractor,
+			cashbank: values.cashbank,
+			amount: values.amount,
 						notes: values.notes
-					},
-					callback: function(r) {
-						if (r.message && r.message.receivable_name) {
+		},
+		callback: function(r) {
+			if (r.message && r.message.receivable_name) {
 							d.hide();
-							frappe.msgprint({
-								title: __('تم بنجاح'),
-								message: __('تم إنشاء دفع المقاول: {0}', [r.message.receivable_name]),
-								indicator: 'green'
-							});
-							// Refresh the form to show updated data
-							frm.refresh();
-						}
-					}
+				frappe.msgprint({
+					title: __('تم بنجاح'),
+					message: __('تم إنشاء دفع المقاول: {0}', [r.message.receivable_name]),
+					indicator: 'green'
 				});
+							// Refresh the form to show updated data
+					frm.refresh();
 			}
+		}
+	});
+}
 		});
 		
 		d.show();
@@ -758,6 +813,7 @@ frappe.ui.form.on("Car Entry", {
 			args: { car_entry_name: frm.doc.name },
 			callback: function(r) {
 				if (r.message && r.message.car_expenses_name) {
+					frm.set_value('car_expenses_entry', r.message.car_expenses_name);
 					frappe.msgprint({
 						title: __('تم بنجاح'),
 						message: __('تم إنشاء مستند مصروفات السيارة: {0}', [r.message.car_expenses_name]),

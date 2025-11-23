@@ -3,17 +3,21 @@
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 from frappe.model.document import Document
 
 
 class ExternalCarEntry(Document):
 	def validate(self):
+		ignore_price = bool(self.get("__ignore_price_list"))
+
 		# Trigger amount calculation when nolon or territory changes
-		if self.has_value_changed('nolon') or self.has_value_changed('territory'):
+		if (self.has_value_changed('nolon') or self.has_value_changed('territory')) and not ignore_price:
 			self.calculate_amount_from_price_list()
 		
 		# Validate expense amounts
 		self.validate_expense_amounts()
+		self.update_totals_and_payments()
 	
 	def validate_expense_amounts(self):
 		"""Validate expense amounts in the expenses table"""
@@ -38,13 +42,47 @@ class ExternalCarEntry(Document):
 	def on_update(self):
 		"""Handle expense payables creation/update when document is updated"""
 		self.handle_expense_payables()
-		self.calculate_amount_from_price_list()
+		if not bool(self.get("__ignore_price_list")):
+			self.calculate_amount_from_price_list()
 		# Create receivables entry for company
-		self.create_company_receivable()
+		# self.create_company_receivable()
 		# Handle external car advance payable - create/update/delete based on advance_amount
 		# Only process if advance_amount field has changed or if this is the first save
 		if self.has_value_changed('advance_amount') or (not self.advance_entry and self.advance_amount and self.advance_amount > 0):
 			self.create_external_car_advance_payable()
+		self.update_totals_and_payments()
+
+	def update_totals_and_payments(self):
+		"""Update derived total and payment fields"""
+		self.update_external_total_amount()
+		self.update_payment_status()
+
+	def update_external_total_amount(self):
+		"""Calculate total for external car movements as nolon - advance"""
+		nolon_amount = flt(self.nolon_amount) if self.nolon_amount is not None else 0
+		advance_amount = flt(self.advance_amount) if self.advance_amount is not None else 0
+		self.total_external_amount = nolon_amount - advance_amount
+
+	def update_payment_status(self):
+		"""Calculate paid and outstanding amounts based on related receivables"""
+		total_reference = flt(self.total_external_amount) if self.total_external_amount is not None else 0
+		paid_amount = 0
+
+		if self.name:
+			payables = frappe.get_all(
+				"Payables",
+				filters={
+					"reference_doctype": "External Car Entry",
+					"reference_name": self.name,
+					"type": "تصفية سيارات خارجية",
+					"docstatus": ["!=", 2]
+				},
+				fields=["amount"]
+			)
+			paid_amount = sum(flt(rec.amount) for rec in payables) if payables else 0
+
+		self.paid_amount = paid_amount
+		self.outstanding_amount = total_reference - paid_amount
 	
 	def handle_expense_payables(self):
 		"""Create or update Payables records for expenses with amount > 0"""
@@ -327,6 +365,7 @@ class ExternalCarEntry(Document):
 			
 			if amount is not None:
 				self.nolon_amount = amount
+				self.set("__ignore_price_list", 0)
 				
 		except Exception as e:
 			frappe.log_error(f"Error calculating amount for External Car Entry {self.name}: {str(e)}")
@@ -852,5 +891,89 @@ def cleanup_duplicate_settlement_payables(car_entry_name):
 	except Exception as e:
 		frappe.log_error(f"Error cleaning up duplicate settlement payables for External Car Entry {car_entry_name}: {str(e)}")
 		return {"success": False, "error": str(e)}
+
+
+@frappe.whitelist()
+def get_external_car_payment_status(car_entry_name):
+	"""Return total, paid, and outstanding amounts for an external car entry"""
+	if not car_entry_name:
+		frappe.throw("External Car Entry name is required")
+
+	car_entry = frappe.get_doc("External Car Entry", car_entry_name)
+	car_entry.update_totals_and_payments()
+
+	frappe.db.set_value(
+		"External Car Entry",
+		car_entry.name,
+		{
+			"total_external_amount": car_entry.total_external_amount,
+			"paid_amount": car_entry.paid_amount,
+			"outstanding_amount": car_entry.outstanding_amount
+		},
+		update_modified=False
+	)
+
+	return {
+		"total_amount": car_entry.total_external_amount,
+		"paid_amount": car_entry.paid_amount,
+		"outstanding_amount": car_entry.outstanding_amount
+	}
+
+
+@frappe.whitelist()
+def create_external_car_payment(car_entry_name, amount, cashbank, date=None, notes=None):
+	"""Create a payment (payable) entry for an external car entry"""
+	try:
+		if not car_entry_name:
+			frappe.throw("External Car Entry name is required")
+
+		amount = flt(amount)
+		if amount <= 0:
+			frappe.throw("Amount must be greater than zero")
+
+		if not cashbank:
+			frappe.throw("Cash/Bank is required")
+
+		car_entry = frappe.get_doc("External Car Entry", car_entry_name)
+
+		receivable_doc = frappe.new_doc("Payables")
+		receivable_doc.date = date or car_entry.date or frappe.utils.today()
+		receivable_doc.type = "تصفية سيارات خارجية"
+		receivable_doc.cashbank = cashbank
+		receivable_doc.amount = amount
+		if car_entry.company_name:
+			receivable_doc.company_name = car_entry.company_name
+		if car_entry.subcontractor:
+			receivable_doc.subcontractor = car_entry.subcontractor
+		receivable_doc.reference_doctype = "External Car Entry"
+		receivable_doc.reference_name = car_entry_name
+		if notes:
+			receivable_doc.notes = notes
+
+		receivable_doc.insert()
+
+		car_entry.update_totals_and_payments()
+		frappe.db.set_value(
+			"External Car Entry",
+			car_entry.name,
+			{
+				"total_external_amount": car_entry.total_external_amount,
+				"paid_amount": car_entry.paid_amount,
+				"outstanding_amount": car_entry.outstanding_amount
+			},
+			update_modified=False
+		)
+		return {
+			"success": True,
+			"receivable_name": receivable_doc.name,
+			"paid_amount": car_entry.paid_amount,
+			"outstanding_amount": car_entry.outstanding_amount
+		}
+	except Exception as e:
+		frappe.log_error(message=f"Error creating payment for External Car Entry {car_entry_name}: {str(e)}", title="External Car Payment")
+		return {
+			"success": False,
+			"error": str(e)
+		}
 
 

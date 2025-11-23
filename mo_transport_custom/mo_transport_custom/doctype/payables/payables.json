@@ -8,6 +8,7 @@
  "field_order": [
   "date",
   "type",
+  "car",
   "office_expenses",
   "naming_series",
   "policy_number",
@@ -19,7 +20,9 @@
   "expenses",
   "reference_section",
   "reference_doctype",
+  "column_break_elnq",
   "reference_name",
+  "car_car_entry",
   "customer_details_section",
   "driver",
   "column_break_aewy",
@@ -36,8 +39,16 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Type",
-   "options": "\n\u0639\u0647\u062f\u0629 \u0633\u0627\u0626\u0642\n\u0639\u0647\u062f\u0629 \u0645\u0642\u0627\u0648\u0644\n\u0645\u062f\u0641\u0648\u0639\u0627\u062a\n\u0645\u0635\u0631\u0648\u0641\u0627\u062a\n\u0645\u0635\u0627\u0631\u064a\u0641 \u0645\u0643\u062a\u0628\n\u0642\u0648\u0645\u0633\u064a\u0648\u0646\n\u0639\u0647\u062f\u0629 \u0633\u064a\u0627\u0631\u0627\u062a \u062e\u0627\u0631\u062c\u064a\u0629\n\u062a\u0635\u0641\u064a\u0629 \u0633\u064a\u0627\u0631\u0627\u062a \u062e\u0627\u0631\u062c\u064a\u0629",
+   "options": "\n\u062f\u0641\u0639\u0627\u062a \u0627\u0644\u0645\u062d\u0637\u0647\n\u0639\u0647\u062f\u0629 \u0633\u0627\u0626\u0642\n\u0639\u0647\u062f\u0629 \u0645\u0642\u0627\u0648\u0644\n\u0645\u062f\u0641\u0648\u0639\u0627\u062a\n\u0645\u0635\u0631\u0648\u0641\u0627\u062a\n\u0645\u0635\u0627\u0631\u064a\u0641 \u0645\u0643\u062a\u0628\n\u0642\u0648\u0645\u0633\u064a\u0648\u0646\n\u0639\u0647\u062f\u0629 \u0633\u064a\u0627\u0631\u0627\u062a \u062e\u0627\u0631\u062c\u064a\u0629\n\u062a\u0635\u0641\u064a\u0629 \u0633\u064a\u0627\u0631\u0627\u062a \u062e\u0627\u0631\u062c\u064a\u0629\n\u0648\u0635\u0644 \u062a\u062d\u062a \u062d\u0633\u0627\u0628 \u0633\u064a\u0627\u0631\u0629",
    "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.type == \"\u0648\u0635\u0644 \u062a\u062d\u062a \u062d\u0633\u0627\u0628 \u0633\u064a\u0627\u0631\u0629\"",
+   "fieldname": "car",
+   "fieldtype": "Link",
+   "label": "\u0627\u0644\u0633\u064a\u0627\u0631\u0629",
+   "mandatory_depends_on": "eval:doc.type == \"\u0648\u0635\u0644 \u062a\u062d\u062a \u062d\u0633\u0627\u0628 \u0633\u064a\u0627\u0631\u0629\"",
+   "options": "cars"
   },
   {
    "fieldname": "amount",
@@ -45,7 +56,8 @@
    "in_list_view": 1,
    "label": "\u0627\u0644\u0645\u0628\u0644\u063a",
    "non_negative": 1,
-   "reqd": 1
+   "reqd": 1,
+   "set_only_once": 1
   },
   {
    "fieldname": "column_break_rcze",
@@ -178,22 +190,36 @@
    "fieldname": "reference_doctype",
    "fieldtype": "Link",
    "label": "Reference DocType",
-   "options": "DocType"
+   "options": "DocType",
+   "read_only": 1
   },
   {
    "depends_on": "eval:doc.reference_name",
    "fieldname": "reference_name",
    "fieldtype": "Dynamic Link",
    "label": "Reference Name",
-   "options": "reference_doctype"
+   "options": "reference_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_elnq",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval: doc.reference_name",
+   "fieldname": "car_car_entry",
+   "fieldtype": "Link",
+   "label": "car (Car Entry)",
+   "options": "cars",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-10-05 00:16:58.602453",
- "modified_by": "Administrator",
+ "modified": "2025-11-23 08:59:22.769427",
+ "modified_by": "abdelrhman.mohamed.am66@gmail.com",
  "module": "Mo Transport Custom",
  "name": "Payables",
  "naming_rule": "By \"Naming Series\" field",
@@ -224,6 +250,8 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

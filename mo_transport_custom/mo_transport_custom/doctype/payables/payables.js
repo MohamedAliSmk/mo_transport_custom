@@ -51,6 +51,9 @@ frappe.ui.form.on('Payables', {
 			frm.set_value('driver', '');
 			frm.set_value('driver_balance', 0);
 		}
+		if (frm.doc.type !== "وصل تحت حساب سيارة") {
+			frm.set_value('car', '');
+		}
 	},
 	
 	driver: function(frm) {
@@ -68,11 +71,26 @@ frappe.ui.form.on('Payables', {
 	reference_doctype: function(frm) {
 		// Check for duplicates when reference doctype changes
 		frm.trigger('check_duplicate_validation');
+		// Fetch car from Car Entry if reference is Car Entry
+		frm.trigger('fetch_car_from_reference');
 	},
 	
 	reference_name: function(frm) {
 		// Check for duplicates when reference name changes
 		frm.trigger('check_duplicate_validation');
+		// Fetch car from Car Entry if reference is Car Entry
+		frm.trigger('fetch_car_from_reference');
+	},
+	
+	fetch_car_from_reference: function(frm) {
+		// Fetch car from Car Entry if reference_doctype is Car Entry
+		if (frm.doc.reference_doctype === "Car Entry" && frm.doc.reference_name) {
+			frappe.db.get_value("Car Entry", frm.doc.reference_name, "car", (r) => {
+				if (r && r.car) {
+					frm.set_value("car_car_entry", r.car);
+				}
+			});
+		}
 	},
 	
 	date: function(frm) {

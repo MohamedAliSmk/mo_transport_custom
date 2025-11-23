@@ -16,6 +16,7 @@ class Payables(Document):
 
 	def validate(self):
 		self.validate_amount()
+		self.validate_car_reference()
 		self.validate_driver_commission_settlement()
 		self.validate_duplicate_records()
 		self.calculate_driver_balance_for_commission()
@@ -33,6 +34,10 @@ class Payables(Document):
 				frappe.throw(_("يجب تحديد التاريخ لتسوية القومسيون"))
 			if flt(self.amount) < 0:
 				frappe.throw(_("مبلغ تسوية القومسيون لا يمكن أن يكون سالباً"))
+
+	def validate_car_reference(self):
+		if self.type == "وصل تحت حساب سيارة" and not self.car:
+			frappe.throw(_("يجب تحديد السيارة لوصل تحت حساب سيارة"))
 
 	def validate_duplicate_records(self):
 		"""Validate and prevent duplicate payable records"""

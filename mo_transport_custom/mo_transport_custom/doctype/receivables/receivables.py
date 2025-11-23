@@ -10,6 +10,7 @@ from frappe.model.document import Document
 class Receivables(Document):
 	def validate(self):
 		self.validate_amount()
+		self.validate_car_reference()
 		self.validate_duplicate_records()
 
 	def validate_amount(self):
@@ -44,26 +45,11 @@ class Receivables(Document):
 		# Exclude current document if updating
 		if not self.is_new():
 			filters["name"] = ["!=", self.name]
+
+	def validate_car_reference(self):
+		if self.type == "وصل تحت حساب سيارة" and not self.car:
+			frappe.throw(_("يجب تحديد السيارة لوصل تحت حساب سيارة"))
 		
-		# Check for existing duplicates
-		existing_receivables = frappe.get_all("Receivables", 
-			filters=filters,
-			fields=["name", "date", "type", "reference_doctype", "reference_name"]
-		)
-		
-		if existing_receivables:
-			duplicate_info = []
-			for dup in existing_receivables:
-				duplicate_info.append(f"• {dup.name} - {dup.date} - {dup.type}")
-				if dup.reference_doctype and dup.reference_name:
-					duplicate_info[-1] += f" - المرجع: {dup.reference_doctype} - {dup.reference_name}"
-			
-			message = f"""المبلغ: {self.amount}
-النوع: {self.type}
-السجلات المكررة:
-{chr(10).join(duplicate_info)}"""
-			
-			frappe.throw(_(message), title=_("سجل مكرر"))
 	def on_trash(self):
 		"""Clear car entry fields when receivable is deleted"""
 		try:
